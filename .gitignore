@@ -159,3 +159,6 @@ Docs/img/ref_*
 # Lagu berhak cipta: hanya lokal, tidak ikut repo publik
 /PaceLab3D/Assets/_Project/Audio/Resources/Music/*.mp3
 /PaceLab3D/Assets/_Project/Audio/Resources/Music/*.mp3.meta
+
+# sisa proses build WebGL
+/PaceLab3D/Data/

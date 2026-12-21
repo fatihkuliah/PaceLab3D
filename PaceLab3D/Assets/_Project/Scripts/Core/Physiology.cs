@@ -9,6 +9,8 @@ public class Physiology : MonoBehaviour
     public float hr, vo2, lactate, kcal, trimp, activeTime;
     public readonly float[] zoneTime = new float[6];
     public float hrPeak, lactatePeak, hrSum, cadSum, gctSum, voSum, samples;
+    public readonly List<Vector3> trace = new();         // grafik hasil: (waktu s, HR bpm, laktat mmol/L) tiap 2 s
+    float clock, nextTrace;
     public readonly List<Vector2> segHr = new();         // per segment workout: (jumlah HR, jumlah sampel)
 
     RunnerMotor motor;
@@ -35,6 +37,8 @@ public class Physiology : MonoBehaviour
         hrPeak = lactatePeak = hrSum = cadSum = gctSum = voSum = samples = 0f;
         System.Array.Clear(zoneTime, 0, zoneTime.Length);
         segHr.Clear();
+        trace.Clear();
+        clock = nextTrace = 0f;
     }
 
     /// Kebutuhan O2 (ml/kg/menit) pada kecepatan m/s: Daniels & Gilbert untuk lari, ACSM untuk jalan (0,1 x v + 3,5).
@@ -74,6 +78,8 @@ public class Physiology : MonoBehaviour
         zoneTime[RunnerProfile.Zone(hr)] += dt;
         hrPeak = Mathf.Max(hrPeak, hr);
         lactatePeak = Mathf.Max(lactatePeak, lactate);
+        clock += dt;
+        if (clock >= nextTrace) { trace.Add(new Vector3(clock, hr, lactate)); nextTrace += 2f; }
 
         if (motor.speed > 0.5f)
         {

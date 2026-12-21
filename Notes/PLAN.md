@@ -245,86 +245,86 @@ Semua: testing, dokumentasi, PPT, video demo. Programmer bisa dibantu A di UI se
 > Timeline diasumsikan **6 minggu**. Sesuaikan dengan deadline sebenarnya.
 
 ### Fase 0: Setup (Minggu 1, awal)
-- [ ] Sepakati nama, tema, & scope final (dokumen ini).
-- [ ] Semua install **Unity Hub + versi Unity LTS yang sama persis** + modul *WebGL Build Support* & *Windows Build Support (Mono)*.
-- [ ] Install **Blender** (versi sama).
-- [ ] C buat project Unity (template **3D URP**), buat struktur folder §6.1.
-- [ ] Buat repo GitHub, tambahkan `.gitignore` Unity (template resmi GitHub) + **Git LFS** untuk `*.fbx *.blend *.png *.jpg *.psd *.wav *.mp3`.
-- [ ] Unity: *Project Settings → Editor → Asset Serialization = Force Text*, *Version Control = Visible Meta Files*.
+- [x] Sepakati nama, tema, & scope final (dokumen ini).
+- [ ] Semua install **Unity Hub + versi Unity LTS yang sama persis** + modul *WebGL Build Support* & *Windows Build Support (Mono)*. *(Unity 6000.6.0f1 + WebGL & Linux; modul Windows belum: disk /home penuh)*
+- [x] Install **Blender** (versi sama).
+- [x] C buat project Unity (template **3D URP**), buat struktur folder §6.1.
+- [x] Buat repo GitHub, tambahkan `.gitignore` Unity (template resmi GitHub) + **Git LFS** untuk `*.fbx *.blend *.png *.jpg *.psd *.wav *.mp3`.
+- [x] Unity: *Project Settings → Editor → Asset Serialization = Force Text*, *Version Control = Visible Meta Files*.
 - [ ] Undang semua anggota ke repo, tes clone & buka project di tiap laptop.
 
 ### Fase 1: Prototype Greybox (Minggu 1–2)
 - **C:**
-  - [ ] `PaceMath` + unit test sederhana (5:00/km → 3,333 m/s, dll).
-  - [ ] Lintasan placeholder (plane + spline oval ukuran nyata) → `TrackPath`.
-  - [ ] `RunnerMotor` menggerakkan **kapsul** keliling lintasan sesuai pace.
-  - [ ] Verifikasi: pace 4:00/km → 1 putaran = **96 detik** (pakai stopwatch di HUD).
-  - [ ] HUD dasar (waktu, jarak, pace).
+  - [x] `PaceMath` + unit test sederhana (5:00/km → 3,333 m/s, dll).
+  - [x] Lintasan placeholder (plane + spline oval ukuran nyata) → `TrackPath`.
+  - [x] `RunnerMotor` menggerakkan **kapsul** keliling lintasan sesuai pace.
+  - [x] Verifikasi: pace 4:00/km → 1 putaran = **96 detik** (pakai stopwatch di HUD).
+  - [x] HUD dasar (waktu, jarak, pace).
 - **A:**
-  - [ ] Referensi foto lintasan & tribun.
-  - [ ] Blockout lintasan 400 m di Blender (ukuran sesuai §4), export ke Unity, cocokkan dengan spline.
+  - [x] Referensi foto lintasan & tribun.
+  - [x] Blockout lintasan 400 m di Blender (ukuran sesuai §4), export ke Unity, cocokkan dengan spline.
 - **B:**
-  - [ ] Referensi pose & siklus lari (video slow-mo pelari, samping).
-  - [ ] Modeling karakter pelari (base mesh).
+  - [x] Referensi pose & siklus lari (video slow-mo pelari, samping).
+  - [x] Modeling karakter pelari (base mesh).
 
 **Milestone 1:** kapsul berlari keliling lintasan dengan waktu yang benar.
 
 ### Fase 2: Aset & Animasi (Minggu 2–3)
 - **A:**
-  - [ ] Model final lintasan + UV, tekstur tartan, rumput, garis lane.
-  - [ ] Tribun modular, gawang start/finish, cone, papan skor, dekorasi.
-  - [ ] Material URP di Unity, lighting (Directional Light + skybox), bake/light probe jika perlu.
+  - [x] Model final lintasan + UV, tekstur tartan, rumput, garis lane.
+  - [x] Tribun modular, gawang start/finish, cone, papan skor, dekorasi.
+  - [x] Material URP di Unity, lighting (Directional Light + skybox), bake/light probe jika perlu.
 - **B:**
-  - [ ] Selesaikan model + UV + tekstur pelari.
-  - [ ] **Rigging lengkap** (Rigify atau armature manual), weight painting.
-  - [ ] Animasi: Idle, Walk, Jog, Run, Sprint (loop mulus, in-place / tanpa root motion).
-  - [ ] Export FBX, setup **Humanoid/Generic** di Unity, Animator Controller + Blend Tree.
+  - [x] Selesaikan model + UV + tekstur pelari.
+  - [x] **Rigging lengkap** (Rigify atau armature manual), weight painting.
+  - [x] Animasi: Idle, Walk, Jog, Run, Sprint (loop mulus, in-place / tanpa root motion).
+  - [x] Export FBX, setup **Humanoid/Generic** di Unity, Animator Controller + Blend Tree.
 - **C:**
-  - [ ] `WorkoutSegment` + `WorkoutRunner`.
-  - [ ] **Mode Pace Simulator** lengkap.
-  - [ ] **Mode Interval** lengkap (preset + custom).
-  - [ ] `CameraRig` (follow, side, front, orbit, overview).
+  - [x] `WorkoutSegment` + `WorkoutRunner`.
+  - [x] **Mode Pace Simulator** lengkap.
+  - [x] **Mode Interval** lengkap (preset + custom).
+  - [x] `CameraRig` (follow, side, front, orbit, overview).
 
 **Milestone 2:** karakter asli berlari di lintasan asli, Pace Sim & Interval jalan.
 
 ### Fase 3: Form Visualizer & Gaya Lari (Minggu 3–4)
 - **B + C:**
-  - [ ] `RunnerAnimator`: cadence → AnimSpeed, stride → blend (§6.3).
-  - [ ] Kalibrasi threshold blend tree supaya kaki tidak meluncur.
-  - [ ] Animation Rigging: lean spine ∝ kecepatan (**bonus procedural**).
+  - [x] `RunnerAnimator`: cadence → AnimSpeed, stride → blend (§6.3).
+  - [x] Kalibrasi threshold blend tree supaya kaki tidak meluncur.
+  - [x] Animation Rigging: lean spine ∝ kecepatan (**bonus procedural**). *(diganti animasi procedural di Blender: IK kaki, lean, puntiran badan; lihat RUNNER.md)*
 - **C:**
-  - [ ] Panel input 3 slider + toggle kunci + mode Auto.
-  - [ ] Overlay data + feedback edukasi.
-  - [ ] Slow-motion & kamera samping.
-  - [ ] Mode perbandingan 2 pelari.
+  - [x] Panel input 3 slider + toggle kunci + mode Auto.
+  - [x] Overlay data + feedback edukasi.
+  - [x] Slow-motion & kamera samping.
+  - [x] Mode perbandingan 2 pelari.
 - **A:**
-  - [ ] Polish environment, (opsional) jejak kaki decal / particle debu.
+  - [x] Polish environment, particle debu langkah + confetti finish + bendera Cloth (`Scripts/Fx/`).
 
 **Milestone 3:** Form Visualizer berfungsi, perbedaan gaya lari terlihat jelas.
 
 ### Fase 4: Race Strategy & AI (Minggu 4–5)
 - **C:**
-  - [ ] Komponen `Stamina`.
-  - [ ] Strategi pemain (even, negative, fast start, custom per putaran).
-  - [ ] `AIRunner` FSM (§6.5), 3 AI dengan parameter berbeda.
-  - [ ] Multi-lane (pindah lane saat overtake).
-  - [ ] Layar hasil: posisi, split, grafik pace sederhana (LineRenderer di UI atau bar).
+  - [x] Komponen `Stamina`.
+  - [x] Strategi pemain (even, negative, fast start, custom per putaran).
+  - [x] `AIRunner` FSM (§6.5), 3 AI dengan parameter berbeda.
+  - [x] Multi-lane (pindah lane saat overtake).
+  - [x] Layar hasil: posisi, split, grafik HR/laktat/split (UI Toolkit `Painter2D`, `LineChart.cs`).
 - **A:**
-  - [ ] Variasi warna/baju pelari AI (material variant).
+  - [x] Variasi warna/baju pelari AI (material variant).
   - [ ] UI art: ikon, font, warna tema.
 - **B:**
   - [ ] Animasi Finish/Celebrate (opsional).
-  - [ ] Bantu QA animasi di semua mode.
+  - [x] Bantu QA animasi di semua mode.
 
 **Milestone 4:** semua 4 mode selesai (feature complete).
 
 ### Fase 5: UI, Polish & Build (Minggu 5–6)
-- [ ] Main Menu, Settings, Pause, Credits.
-- [ ] Audio: langkah kaki (sinkron cadence), ambience stadion, bunyi peluit/start (aset gratis, cantumkan sumber).
-- [ ] Optimasi untuk WebGL (tekstur ≤ 2K, kompresi, matikan shadow berat).
-- [ ] **Build WebGL** (host di itch.io atau GitHub Pages) + **build Windows .exe**.
+- [x] Main Menu, Settings, Pause, Credits.
+- [x] Audio: langkah kaki (sinkron cadence), ambience stadion, bunyi peluit/start (procedural, tanpa file pihak ketiga: `ProceduralAudio.cs`).
+- [x] Optimasi untuk WebGL (tekstur ≤ 2K, kompresi, matikan shadow berat).
+- [~] **Build WebGL** (host di itch.io atau GitHub Pages) + **build Windows .exe**. *(WebGL & Linux sudah dibuat di `Builds/`; .exe menunggu modul Windows; belum di-host)*
 - [ ] Testing di laptop selain milik pembuat. Perbaiki bug.
-- [ ] README di GitHub (deskripsi, cara main, screenshot, link build).
+- [x] README di GitHub (deskripsi, cara main, screenshot, link build).
 
 ### Fase 6: Luaran & Presentasi (Minggu 6)
 - [ ] Rekam **video demonstrasi** (OBS), 3–5 menit, tampilkan semua mode + proses di Blender.
@@ -337,8 +337,8 @@ Semua: testing, dokumentasi, PPT, video demo. Programmer bisa dibantu A di UI se
 ## 9. Checklist Luaran
 
 - [ ] **File proyek**
-  - [ ] Semua file `.blend` (dikumpulkan & ada di repo, folder `Blender/`)
-  - [ ] Link **GitHub** project Unity
+  - [x] Semua file `.blend` (dikumpulkan & ada di repo, folder `Blender/`)
+  - [x] Link **GitHub** project Unity
 - [ ] **Video demonstrasi** (.mp4)
 - [ ] **PPT akhir**
 - [ ] **Produk akhir**: build **WebGL** (link) dan/atau **.exe** (zip)
@@ -387,8 +387,8 @@ Semua: testing, dokumentasi, PPT, video demo. Programmer bisa dibantu A di UI se
 
 ## 12. Referensi yang Perlu Dicari (untuk Daftar Pustaka)
 
-- [ ] Jurnal biomekanika: hubungan cadence, panjang langkah, dan kecepatan lari
-- [ ] Jurnal/artikel: cadence & overstriding / risiko cedera
+- [x] Jurnal biomekanika: hubungan cadence, panjang langkah, dan kecepatan lari
+- [x] Jurnal/artikel: cadence & overstriding / risiko cedera
 - [ ] Standar lintasan World Athletics (IAAF) *Track and Field Facilities Manual*
 - [ ] Prinsip latihan interval & strategi pace (even vs negative split)
 - [ ] Dokumentasi Unity: Splines, Animation Rigging, Blend Tree, URP

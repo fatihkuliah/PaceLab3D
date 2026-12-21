@@ -6,7 +6,12 @@ Rencana lengkap: [Notes/PLAN.md](Notes/PLAN.md)
 
 ## Menjalankan
 
-Buka scene `Assets/_Project/Scenes/TrackScene.unity`, lalu tekan Play. Scene bisa dibangun ulang dari aset lewat menu **PaceLab > Build Track Scene**. Build Linux: `File > Build Profiles`, output ke `PaceLab3D/Builds/` (tidak di-commit).
+Buka scene `Assets/_Project/Scenes/TrackScene.unity`, lalu tekan Play. Scene bisa dibangun ulang dari aset lewat menu **PaceLab > Build Track Scene**.
+
+**Build** (`File > Build Profiles`, output ke `Builds/`, tidak di-commit):
+- **WebGL**: kompresi Gzip + *Decompression Fallback* (jalan di hosting statis seperti GitHub Pages / itch.io tanpa setelan header). Jalankan lokal: `python3 -m http.server` di folder build, buka `http://localhost:8000`.
+- **Linux** (`.x86_64`) dan **Windows** (`.exe`, butuh modul *Windows Build Support (Mono)* di Unity Hub).
+- Lagu latar tidak ada di repo (hak cipta). Kalau file lagu ada di `Assets/_Project/Audio/Resources/Music/`, lagu ikut ter-build: jangan unggah build itu ke publik tanpa izin pemegang hak.
 
 | Mode | Isi |
 |---|---|
@@ -16,11 +21,23 @@ Buka scene `Assets/_Project/Scenes/TrackScene.unity`, lalu tekan Play. Scene bis
 | Profil Pelari | Umur, berat, HR istirahat, PR 5K → VDOT, HRmax, zona HR, pace E/M/T/I/R, prediksi lomba. Detail rumus & sumber: [Notes/TRAINING.md](Notes/TRAINING.md) |
 | Race Strategy vs AI | 1600/3000/5000 m melawan 1–3 AI (FSM Pacing/Drafting/Overtake/Kick/Fatigued) dengan model stamina |
 
-Form animasi lari mengikuti riset biomekanika & running economy: [Notes/BIOMEKANIKA.md](Notes/BIOMEKANIKA.md).
+Form animasi lari mengikuti riset biomekanika & running economy: [Notes/BIOMEKANIKA.md](Notes/BIOMEKANIKA.md). Form Visualizer juga **mengecek form tiap kaki menapak** (sudut tulang kering & lutut diukur dari tulang animasi, dibanding acuan riset). Hasil lari menampilkan **grafik** detak jantung, laktat, dan split per 400 m.
+
+**Fitur bonus (ketentuan FP, +10%):**
+
+| Bonus | Implementasi |
+|---|---|
+| Rigging karakter lengkap | Rig humanoid 55 tulang (badan MakeHuman CC0 + outfit sendiri), weight paint, avatar Humanoid Unity ([Notes/RUNNER.md](Notes/RUNNER.md)) |
+| Procedural animation / modeling | Semua animasi lari dibuat skrip: IK kaki analitik, lintasan pinggul balistik, puntiran badan, ayun lengan ([SK_Runner_Anim.py](Blender/scripts/SK_Runner_Anim.py)); aset lingkungan dibuat skrip Blender |
+| AI sederhana | Pelari lawan FSM (Pacing/Drafting/Overtake/Kick/Fatigued) + model stamina |
+| Physics simulation | Bendera finish dengan **Unity Cloth** (gravitasi + angin + hembusan), confetti dengan gravitasi, hambatan udara, dan tumbukan lantai ([Notes/EFEK.md](Notes/EFEK.md)) |
+| Particle system | Debu tiap kaki menapak (sinkron fase animasi) dan confetti saat finish |
+
+Efek suara (langkah sinkron cadence, riuh penonton, peluit start) disintesis procedural saat runtime: tanpa file audio pihak ketiga.
 
 Kontrol: bar kamera di bawah layar atau **C** (belakang, samping, depan, orbit, mata pelari, drone, atas, siaran TV, stadion), **Esc** pause, saat race **↑/↓** pace ±5 s/km dan **Spasi** sprint akhir. Tombol 1–20× mempercepat waktu (Pace Simulator/Training).
 
-Sudah dicek: 400 m @ 4:00/km = 96,000 s (Pace Simulator); rep 400 m dari diam = 97,2 s (96 s + akselerasi); race 1600 m 4 pelari selesai dengan selisih ±7 s; build Linux jalan tanpa exception.
+Sudah dicek: 400 m @ 4:00/km = 96,000 s (Pace Simulator); rep 400 m dari diam = 97,2 s (96 s + akselerasi); race 1600 m 4 pelari selesai dengan selisih ±7 s; build Linux jalan tanpa exception; build WebGL tampil normal di Chrome.
 
 ## Tangkapan layar
 

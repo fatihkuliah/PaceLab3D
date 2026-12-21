@@ -92,6 +92,41 @@ public static class TrackSceneBuilder
         return SaveTex(px, N, N, name, TextureWrapMode.Repeat);
     }
 
+    const string FxDir = "Assets/_Project/Art/Fx/Resources/Fx/";
+
+    /// Material efek: partikel (salinan URP Particles Unlit, dimuat lewat Resources supaya shadernya ikut build),
+    /// bendera (Lit dua sisi, tekstur kotak-kotak diisi runtime) dan tiang.
+    public static (Material flag, Material pole) FxMaterials()
+    {
+        System.IO.Directory.CreateDirectory(FxDir);
+        AssetDatabase.Refresh();
+        if (!AssetDatabase.LoadAssetAtPath<Material>(FxDir + "M_Particle.mat"))
+            AssetDatabase.CopyAsset("Packages/com.unity.render-pipelines.universal/Runtime/Materials/ParticlesUnlit.mat", FxDir + "M_Particle.mat");
+        if (!AssetDatabase.LoadAssetAtPath<Material>(FxDir + "M_Confetti.mat"))
+        {
+            AssetDatabase.CopyAsset(FxDir + "M_Particle.mat", FxDir + "M_Confetti.mat");
+            var cm = AssetDatabase.LoadAssetAtPath<Material>(FxDir + "M_Confetti.mat");
+            cm.SetTexture("_BaseMap", null);                 // potongan kertas: warna rata, bukan lingkaran lembut
+            EditorUtility.SetDirty(cm);
+        }
+        Material Lit(string name, Color c, float smooth, bool twoSided)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(FxDir + name + ".mat");
+            if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, FxDir + name + ".mat"); }
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", smooth);
+            m.SetFloat("_Cull", twoSided ? 0f : 2f);
+            m.doubleSidedGI = twoSided;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+        var flag = Lit("M_Flag", Color.white, 0.1f, true);
+        var pole = Lit("M_Pole", new Color(0.75f, 0.76f, 0.78f), 0.6f, false);
+        pole.SetFloat("_Metallic", 0.8f);
+        AssetDatabase.SaveAssets();
+        return (flag, pole);
+    }
+
     static Material Mat(string name, Texture2D tex, Vector2 tiling, float smooth)
     {
         var path = TexDir + name + ".mat";
@@ -237,6 +272,7 @@ public static class TrackSceneBuilder
         app.conePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Env + "SM_Cone.fbx");
         app.cameraRig = rig;
         app.scoreboardText = txt;
+        (app.flagMaterial, app.poleMaterial) = FxMaterials();
         ui.SetActive(true);
 
         EditorSceneManager.SaveScene(scene, ScenePath);

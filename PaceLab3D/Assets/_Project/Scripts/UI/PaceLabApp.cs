@@ -18,6 +18,8 @@ public class PaceLabApp : MonoBehaviour
     public UIDocument document;
     public StyleSheet styleSheet;
     public TextMesh scoreboardText;
+    [Header("Efek (Resources/Fx)")]
+    public Material flagMaterial, poleMaterial;
 
     static readonly Color[] ShirtColors =
         { new(0.56f, 0.52f, 0.44f), new(0.12f, 0.30f, 0.72f), new(0.72f, 0.16f, 0.16f), new(0.16f, 0.55f, 0.28f) };
@@ -35,7 +37,7 @@ public class PaceLabApp : MonoBehaviour
 
     Mode mode;
     bool paused;
-    AudioSource music;
+    AudioSource music, sfx, crowd;
     float finishWait;
     readonly List<WorkoutRunner> runners = new();
     readonly List<GameObject> spawned = new();
@@ -44,7 +46,7 @@ public class PaceLabApp : MonoBehaviour
     TrainingMethod Method => TrainingLibrary.All[trainMethod];
 
     VisualElement root, hud, progressFill, staminaFill, lacFill;
-    Label hudPhase, hudMain, hudSub, hudBoard, hint, formData, formFeedback, watchHr, watchZone, watchBody;
+    Label hudPhase, hudMain, hudSub, hudBoard, hint, formData, formFeedback, formCheck, watchHr, watchZone, watchBody;
     Slider sPace, sCad, sStride;
     readonly List<VisualElement> zoneCells = new();
     readonly List<Button> camButtons = new();
@@ -56,6 +58,7 @@ public class PaceLabApp : MonoBehaviour
     {
         RunnerProfile.Load();
         StartMusic();
+        SpawnFlags();
         root = document.rootVisualElement;
         root.styleSheets.Add(styleSheet);
         root.AddToClassList("root");
@@ -88,6 +91,7 @@ public class PaceLabApp : MonoBehaviour
                 ? cameraRig.mode == CameraRig.Mode.Analysis && cameraRig.formView == i
                 : (int)cameraRig.mode == i);
         UpdateHud();
+        UpdateFormCheck();
         if (scoreboardText) scoreboardText.text = player && mode is Mode.PaceSim or Mode.Training or Mode.Race
             ? PaceMath.FormatTime(player.finished ? player.FinishTime : player.elapsed) : "PACELAB 3D";
     }
@@ -169,6 +173,7 @@ public class PaceLabApp : MonoBehaviour
         root.Clear();
         hud = null;
         formData = null;
+        formCheck = null;
         watchHr = null;
         zoneCells.Clear();
         camButtons.Clear();
@@ -195,6 +200,7 @@ public class PaceLabApp : MonoBehaviour
         var w = go.AddComponent<WorkoutRunner>();
         if (ai) go.AddComponent<AIRunner>();
         if (physiology) go.AddComponent<Physiology>();
+        go.AddComponent<Footsteps>();
         m.ResetTo(s, lateral);
         foreach (var r in go.GetComponentsInChildren<Renderer>())
         {
@@ -212,6 +218,7 @@ public class PaceLabApp : MonoBehaviour
         spawned.Clear();
         runners.Clear();
         AIRunner.Field.Clear();
+        Fx.Clear();
         player = null;
         physio = null;
         paused = false;
@@ -282,13 +289,36 @@ public class PaceLabApp : MonoBehaviour
         music.ignoreListenerPause = true;
         ApplyAudio();
         if (music.clip) music.Play();
+        sfx = gameObject.AddComponent<AudioSource>();       // peluit & efek 2D
+        sfx.playOnAwake = false;
+        crowd = gameObject.AddComponent<AudioSource>();     // riuh stadion (procedural, loop)
+        crowd.clip = ProceduralAudio.Crowd;
+        crowd.loop = true;
+        crowd.Play();
+        ApplyAudio();
     }
+
+    /// Dua bendera finish (simulasi kain) di sisi dalam dan luar lintasan, tepat di garis finish.
+    void SpawnFlags()
+    {
+        if (!flagMaterial || !poleMaterial) return;
+        var flagMat = new Material(flagMaterial) { mainTexture = ClothFlag.Checker() };
+        const float s = -5f;                                  // 5 m sebelum garis finish, tidak bertumpuk dengan gantry
+        TrackPath.Sample(s, 0f, out _, out var f);
+        foreach (var lat in new[] { -1.4f, TrackPath.LaneOffset(8) + 2.4f })
+            spawnedFlags.Add(ClothFlag.Create(TrackPath.Point(s, lat), -f, poleMaterial, flagMat));
+    }
+    readonly List<GameObject> spawnedFlags = new();
 
     void ApplyAudio()
     {
         AudioListener.volume = PlayerPrefs.GetFloat("a_master", 1f);
         music.volume = PlayerPrefs.GetFloat("a_music", 0.6f);
         music.mute = PlayerPrefs.GetFloat("a_mute", 0f) > 0.5f;
+        float fx = PlayerPrefs.GetFloat("a_sfx", 0.8f);
+        Footsteps.Volume = fx;
+        if (sfx) sfx.volume = fx;
+        if (crowd) crowd.volume = 0.18f * fx;
     }
 
     void SetAudio(string key, float v)
@@ -305,11 +335,13 @@ public class PaceLabApp : MonoBehaviour
         var c = Card("settings");
         L(c, "Pengaturan Suara", "h1");
         L(c, music.clip ? "Lagu: Sastra Silalahi ft. Mamang Kesbor – Pelari Kalcer" : "File lagu tidak ditemukan (Assets/_Project/Audio/Resources/Music/PelariKalcer.mp3).", "note");
+        L(c, "Efek suara dibuat procedural dari rumus (tanpa file audio): langkah sinkron cadence, riuh penonton, peluit start.", "note");
         var on = new Toggle("Musik menyala  [M]") { value = !music.mute };
         on.AddToClassList("toggle");
         on.RegisterValueChangedCallback(e => SetAudio("a_mute", e.newValue ? 0f : 1f));
         c.Add(on);
         S(c, "Volume musik", 0f, 1f, music.volume, v => $"{v * 100f:0}%", v => SetAudio("a_music", v));
+        S(c, "Efek suara (langkah, penonton, peluit)", 0f, 1f, PlayerPrefs.GetFloat("a_sfx", 0.8f), v => $"{v * 100f:0}%", v => SetAudio("a_sfx", v));
         S(c, "Volume utama", 0f, 1f, AudioListener.volume, v => $"{v * 100f:0}%", v => SetAudio("a_master", v));
         var row = ButtonRow(c);
         B(row, "Ulang lagu dari awal", () => { if (music.clip) { music.time = 0f; music.Play(); } }, "small");
@@ -472,6 +504,7 @@ public class PaceLabApp : MonoBehaviour
         lockDd.SetEnabled(!formAuto);
         formData = L(c, "", "data");
         formFeedback = L(c, "", "feedback");
+        formCheck = L(c, "", "data");
 
         var cmp = new Toggle("Bandingkan dengan pelari kedua (lane 2)") { value = formCompare };
         cmp.AddToClassList("toggle");
@@ -501,6 +534,23 @@ public class PaceLabApp : MonoBehaviour
         B(bar, "+", () => cameraRig.Zoom(0.8f), "cam");
         L(root, "Putar kamera: drag klik kanan  ·  Zoom: scroll atau −/+  ·  Ganti sudut: [C]", "hint");
         ApplyForm();
+    }
+
+    /// Cek form otomatis tiap kaki menapak (diukur dari tulang animasi saat kontak) dibanding acuan riset (Notes/BIOMEKANIKA.md).
+    void UpdateFormCheck()
+    {
+        if (formCheck == null || runners.Count == 0 || !runners[0].TryGetComponent(out Footsteps fs)) return;
+        if (fs.Steps == 0) { formCheck.text = "CEK FORM SAAT MENDARAT: menunggu langkah pertama…"; return; }
+        if (runners[0].Motor.speed < 1.75f)
+        {
+            formCheck.text = $"CEK FORM SAAT MENDARAT\nJalan kaki: tumit mendarat lebih dulu, tulang kering {fs.LastTibia:+0;-0}° (normal untuk jalan).";
+            return;
+        }
+        string tib = fs.LastTibia < 6.4f ? "[BAIK] tegak (sehat < 6,4°)" : fs.LastTibia < 10f ? "[WASPADA] mulai condong (6,4–10°)" : "[OVERSTRIDE] > 10°";
+        string knee = fs.LastKnee < 15f ? "[KURANG] terlalu lurus: kaki mengerem" : fs.LastKnee <= 35f ? "[BAIK] menekuk seperti pegas (15–35°)" : "[WASPADA] terlalu menekuk";
+        formCheck.text = "CEK FORM SAAT MENDARAT (tiap langkah)\n"
+                         + $"Tulang kering {fs.LastTibia:+0.0;-0.0}°  {tib}\nLutut {fs.LastKnee:0}°  {knee}\n"
+                         + $"Kaki {fs.LastFootAhead * 100f:0} cm di depan pinggul · {fs.Steps} langkah";
     }
 
     void AddCompareRunner()
@@ -556,6 +606,7 @@ public class PaceLabApp : MonoBehaviour
         ClearWorld();
         ClearUI();
         finishWait = 0f;
+        sfx.PlayOneShot(ProceduralAudio.Whistle);
         switch (mode)
         {
             case Mode.PaceSim:
@@ -821,6 +872,7 @@ public class PaceLabApp : MonoBehaviour
         var keepMode = mode;
         ClearUI();
         SetTimeScale(1f);
+        if (player) Fx.Confetti(player.transform.position + Vector3.up * 0.3f, player.transform.position.y);
         var c = Card("results");
         L(c, "Hasil", "h1");
         var sv = new ScrollView(ScrollViewMode.Vertical);
@@ -874,6 +926,7 @@ public class PaceLabApp : MonoBehaviour
             }
         }
         AddPhysiology(lines);
+        AddCharts(sv);
         L(sv, string.Join("\n", lines), "result-text");
         var row = ButtonRow(c);
         B(row, "Menu", ShowMenu, "secondary");
@@ -897,6 +950,31 @@ public class PaceLabApp : MonoBehaviour
         lines.Add("Waktu per zona HR:");
         for (int z = 1; z <= 5; z++)
             lines.Add($"  {Physiology.ZoneNames[z],-18} {PaceMath.FormatTime(p.zoneTime[z]),-9} {p.zoneTime[z] / total * 100f,3:0}%  {new string('█', Mathf.RoundToInt(p.zoneTime[z] / total * 30f))}");
+    }
+
+    /// Grafik detak jantung + laktat per waktu dan split tiap 400 m.
+    void AddCharts(VisualElement parent)
+    {
+        if (physio && physio.trace.Count > 2)
+        {
+            var hr = physio.trace.Select(t => new Vector2(t.x, t.y)).ToList();
+            float hrMax = RunnerProfile.HRmax;
+            L(parent, $"Detak jantung (bpm) selama {PaceMath.FormatTime(physio.trace[^1].x)} · garis = batas zona Z2–Z5 ({hrMax * 0.6f:0}/{hrMax * 0.7f:0}/{hrMax * 0.8f:0}/{hrMax * 0.9f:0})", "label");
+            parent.Add(new LineChart(hr, new Color(1f, 0.32f, 0.32f), RunnerProfile.RestHR, hrMax, false, false,
+                (hrMax * 0.6f, new Color(1f, 1f, 1f, 0.15f)), (hrMax * 0.7f, new Color(1f, 1f, 1f, 0.15f)),
+                (hrMax * 0.8f, new Color(1f, 1f, 1f, 0.15f)), (hrMax * 0.9f, new Color(1f, 1f, 1f, 0.15f))));
+            var lac = physio.trace.Select(t => new Vector2(t.x, t.z)).ToList();
+            L(parent, $"Laktat darah (mmol/L) · garis = LT1 2 dan LT2 4 · puncak {physio.lactatePeak:0.0}", "label");
+            parent.Add(new LineChart(lac, new Color(1f, 0.8f, 0.2f), 0f, Mathf.Max(6f, physio.lactatePeak * 1.1f), false, false,
+                (2f, new Color(1f, 1f, 1f, 0.2f)), (4f, new Color(1f, 1f, 1f, 0.2f))));
+        }
+        if (player && player.lapTimes.Count > 1)
+        {
+            var laps = player.lapTimes.Select((t, i) => new Vector2(i + 1, t - (i > 0 ? player.lapTimes[i - 1] : 0f))).ToList();
+            float lo = laps.Min(l => l.y), hi = laps.Max(l => l.y);
+            L(parent, $"Waktu per 400 m (detik), batang lebih pendek = lebih cepat · tercepat {lo:0.0} s, terlambat {hi:0.0} s", "label");
+            parent.Add(new LineChart(laps, new Color(1f, 0.45f, 0.1f), Mathf.Max(0f, lo - 5f), hi + 2f, false, true));
+        }
     }
 
     void AddSplits(List<string> lines)

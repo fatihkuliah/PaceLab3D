@@ -104,3 +104,6 @@
 
 /* ---- pengaturan */
 .settings { left: 50%; top: 50%; translate: -50% -50%; width: 520px; }
+
+/* ---- grafik hasil (LineChart) */
+.chart { height: 110px; min-width: 520px; margin: 2px 0 12px 0; background-color: rgba(0, 0, 0, 0.28); border-radius: 6px; padding: 6px; }
