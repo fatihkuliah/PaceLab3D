@@ -30,21 +30,25 @@ P, FPS = "mixamorig:", 30
 #   flight  = tambahan naik pinggul di fase melayang (m)
 #   lean    = condong badan ke depan (derajat), arm = (bias, amplitudo) ayunan bahu, + = ke depan
 #   elbow   = (dasar, amplitudo) relatif pose rest yang sikunya sudah menekuk ±46° (44 -> ±90°)
+# Anti-overstride: saat kontak tulang kering hampir tegak (lutut di atas pergelangan kaki), target < ±5°
+# (pelari tanpa keluhan ±6,4°, dengan nyeri SI ±10°: PMC8989488; tibia vertikal/fleksi meredam impak lebih baik:
+# Souza 2016 via Physio-pedia "Assessment of Running Biomechanics"). Dicapai dengan lutut lebih menekuk saat kontak,
+# bukan memundurkan titik mendarat (itu membuat pinggul turun terlalu dalam saat toe-off). Lihat check_gait -> "tibia".
 GAITS = {
     "Walk":   dict(cadence=112, speed=1.4, stance=0.62, land=0.34, knee_st=(3, 20, 0), drop=0.0,
                    pitch=[(0, -16), (0.2, 0), (0.5, 0), (1, 52)], hip_sw=33, knee_sw=62, flight=0.0,
                    lean=2, arm=(-6, 16), elbow=(-14, 8), yaw=4, abd=36),
     # jogging pelan (±7:30–9:30/km): tetap lari (ada fase melayang kecil), langkah pendek, cadence ±160
-    "SlowJog": dict(cadence=160, speed=1.8, stance=0.44, land=0.30, knee_st=(12, 0, 18), drop=0.018,
+    "SlowJog": dict(cadence=160, speed=1.8, stance=0.44, land=0.28, knee_st=(18, 0, 18), drop=0.018,
                    pitch=[(0, -8), (0.15, 0), (0.45, 0), (1, 56)], hip_sw=32, knee_sw=82, flight=0.012,
                    lean=4, arm=(-10, 24), elbow=(44, 14), yaw=5, abd=34),
-    "Jog":    dict(cadence=164, speed=2.78, stance=0.40, land=0.32, knee_st=(18, 0, 22), drop=0.03,
+    "Jog":    dict(cadence=164, speed=2.78, stance=0.40, land=0.28, knee_st=(24, 0, 22), drop=0.03,
                    pitch=[(0, -7), (0.14, 0), (0.45, 0), (1, 62)], hip_sw=38, knee_sw=96, flight=0.035,
                    lean=5, arm=(-12, 30), elbow=(46, 16), yaw=6, abd=34),
-    "Run":    dict(cadence=176, speed=4.0, stance=0.34, land=0.32, knee_st=(20, 0, 20), drop=0.035,
+    "Run":    dict(cadence=176, speed=4.0, stance=0.34, land=0.30, knee_st=(32, 0, 20), drop=0.035,
                    pitch=[(0, -3), (0.1, 0), (0.4, 0), (1, 66)], hip_sw=50, knee_sw=112, flight=0.045,
                    lean=7, arm=(-14, 34), elbow=(50, 18), yaw=7, abd=34),
-    "Sprint": dict(cadence=196, speed=6.5, stance=0.25, land=0.38, knee_st=(24, 0, 14), drop=0.025,
+    "Sprint": dict(cadence=196, speed=6.5, stance=0.25, land=0.32, knee_st=(36, 0, 14), drop=0.025,
                    pitch=[(0, 10), (0.25, 6), (0.35, 8), (1, 70)], hip_sw=72, knee_sw=128, flight=0.025,
                    lean=10, arm=(-10, 52), elbow=(48, 22), yaw=8, abd=32),
 }
@@ -362,7 +366,7 @@ def build_actions(rig):
         print(f"[SK_Runner_Anim] cek {name}: titik tumpu dari tanah maks {ez * 1000:.1f} mm, "
               f"selip {sl * 1000:.1f} mm, titik terendah {low * 1000:.1f} mm ({low_at}), "
               f"osilasi vertikal {(max(v for _, v in gt.hkeys) - min(v for _, v in gt.hkeys)) * 100:.1f} cm, "
-              f"kontak {gt.Lc:.2f} m")
+              f"kontak {gt.Lc:.2f} m, tibia saat mendarat {leg.a2 + gt.stance_joints(0.0)[0] - gt.stance_joints(0.0)[1]:+.1f}°")
         if os.environ.get("SK_NOCHECK") is None:
             assert ez < 0.01 and sl < 0.01 and low > -0.01, name
         specs.append((name, n, (lambda gt: lambda f, n: pose_gait(ps, gt, f / n))(gt)))
