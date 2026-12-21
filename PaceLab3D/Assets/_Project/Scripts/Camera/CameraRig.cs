@@ -4,10 +4,34 @@ using UnityEngine.InputSystem;
 /// Sudut pandang kamera (dipilih lewat tombol di HUD atau tombol C). Unscaled time supaya halus saat slow-motion.
 public class CameraRig : MonoBehaviour
 {
-    public enum Mode { Follow, Side, Front, Orbit, Head, Drone, TopDown, Broadcast, Overview, Showcase }
+    public enum Mode { Follow, Side, Front, Orbit, Head, Drone, TopDown, Broadcast, Overview, Showcase, Analysis }
     public static readonly string[] ModeNames =
         { "Belakang", "Samping", "Depan", "Orbit", "Mata pelari", "Drone", "Atas", "Siaran TV", "Stadion", "Showcase" };
     public const int Selectable = 9;   // semua kecuali Showcase
+
+    /// Preset analisis form (Form Visualizer): yaw relatif arah lari (0 = belakang, 90 = sisi kiri/infield), pitch, jarak, tinggi fokus.
+    public static readonly (string name, float yaw, float pitch, float dist, float height)[] FormViews =
+    {
+        ("Samping", 90f, 3f, 4.2f, 0.95f),
+        ("Serong depan", 135f, 8f, 4.0f, 0.95f),
+        ("Serong belakang", 45f, 10f, 4.0f, 0.95f),
+        ("Depan", 180f, 4f, 4.5f, 1.0f),
+        ("Belakang", 0f, 6f, 4.5f, 1.0f),
+        ("Kaki", 90f, 2f, 1.7f, 0.35f),
+        ("Badan & lengan", 115f, 4f, 2.0f, 1.25f),
+        ("Atas", 90f, 80f, 4.5f, 0.9f),
+    };
+    public int formView;
+    float aYaw, aPitch, aDist, aHeight, cYaw, cPitch, cDist, cHeight;   // target & nilai saat ini (dihaluskan)
+
+    public void SetFormView(int i)
+    {
+        formView = i;
+        mode = Mode.Analysis;
+        (_, aYaw, aPitch, aDist, aHeight) = FormViews[i];
+    }
+
+    public void Zoom(float factor) => aDist = Mathf.Clamp(aDist * factor, 1.0f, 15f);
 
     public Transform target;
     public Mode mode = Mode.Showcase;
@@ -64,6 +88,21 @@ public class CameraRig : MonoBehaviour
                     look = t + up * 0.9f + f * 1.5f;
                     fov = 24f;
                     break;
+                case Mode.Analysis:
+                {
+                    AnalysisInput();
+                    float ka = 1f - Mathf.Exp(-5f * dt);
+                    cYaw = Mathf.LerpAngle(cYaw, aYaw, ka);
+                    cPitch = Mathf.Lerp(cPitch, aPitch, ka);
+                    cDist = Mathf.Lerp(cDist, aDist, ka);
+                    cHeight = Mathf.Lerp(cHeight, aHeight, ka);
+                    // posisi menempel ke pelari tanpa lag supaya badan selalu di tengah frame
+                    var focus = t + up * cHeight;
+                    pos = focus + Quaternion.Euler(cPitch, target.eulerAngles.y + cYaw, 0f) * new Vector3(0f, 0f, -cDist);
+                    transform.SetPositionAndRotation(pos, Quaternion.LookRotation(focus - pos));
+                    cam.fieldOfView = 40f;
+                    return;
+                }
                 case Mode.Orbit:
                 case Mode.Showcase:
                     if (mode == Mode.Showcase) yaw += 10f * dt;
@@ -95,8 +134,23 @@ public class CameraRig : MonoBehaviour
         dist = Mathf.Clamp(dist - mouse.scroll.ReadValue().y * 0.004f, 1.8f, 15f);
     }
 
+    void AnalysisInput()
+    {
+        var mouse = Mouse.current;
+        if (mouse == null) return;
+        if (mouse.rightButton.isPressed || mouse.middleButton.isPressed)
+        {
+            var d = mouse.delta.ReadValue();
+            aYaw += d.x * 0.3f;
+            aPitch = Mathf.Clamp(aPitch - d.y * 0.2f, -10f, 85f);
+        }
+        float s = mouse.scroll.ReadValue().y;
+        if (s != 0f) Zoom(s > 0f ? 0.9f : 1.11f);   // per notch, tidak tergantung skala scroll OS
+    }
+
     public void Snap()
     {
+        (cYaw, cPitch, cDist, cHeight) = (aYaw, aPitch, aDist, aHeight);
         float d = damping;
         damping = 1000f;
         LateUpdate();

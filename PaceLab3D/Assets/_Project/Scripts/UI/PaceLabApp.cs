@@ -64,7 +64,11 @@ public class PaceLabApp : MonoBehaviour
         if (kb != null)
         {
             if (kb.escapeKey.wasPressedThisFrame && (mode is Mode.PaceSim or Mode.Training or Mode.Race) && player) TogglePause();
-            if (kb.cKey.wasPressedThisFrame && mode != Mode.None && !paused) cameraRig.Cycle();
+            if (kb.cKey.wasPressedThisFrame && mode != Mode.None && !paused)
+            {
+                if (mode == Mode.Form) cameraRig.SetFormView((cameraRig.formView + 1) % CameraRig.FormViews.Length);
+                else cameraRig.Cycle();
+            }
             if (mode == Mode.Race && player && player.running && !paused)
             {
                 if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) player.paceAdjust -= 5f;
@@ -74,7 +78,10 @@ public class PaceLabApp : MonoBehaviour
         }
         if (mode == Mode.Race)
             foreach (var r in runners) if (r.running) AIRunner.Traffic(r.Motor, 60f);
-        for (int i = 0; i < camButtons.Count; i++) camButtons[i].EnableInClassList("on", (int)cameraRig.mode == i);
+        for (int i = 0; i < camButtons.Count; i++)
+            camButtons[i].EnableInClassList("on", mode == Mode.Form
+                ? cameraRig.mode == CameraRig.Mode.Analysis && cameraRig.formView == i
+                : (int)cameraRig.mode == i);
         UpdateHud();
         if (scoreboardText) scoreboardText.text = player && mode is Mode.PaceSim or Mode.Training or Mode.Race
             ? PaceMath.FormatTime(player.finished ? player.FinishTime : player.elapsed) : "PACELAB 3D";
@@ -396,7 +403,7 @@ public class PaceLabApp : MonoBehaviour
         ClearWorld();
         var main = Spawn(0, TrackPath.LapLength - 30f, 0f, false, false);
         cameraRig.target = main.transform;
-        cameraRig.mode = CameraRig.Mode.Side;
+        cameraRig.SetFormView(0);
         cameraRig.Snap();
         if (formCompare) AddCompareRunner();
 
@@ -433,7 +440,15 @@ public class PaceLabApp : MonoBehaviour
         var slow = ButtonRow(c);
         foreach (var t in new[] { 0.1f, 0.25f, 0.5f, 1f }) B(slow, $"{t}×", () => SetTimeScale(t), "small");
         B(c, "Kembali ke menu", ShowMenu, "secondary");
-        CamBar(root, "cam-bar");
+        var bar = ButtonRow(root, "cam-bar");
+        for (int i = 0; i < CameraRig.FormViews.Length; i++)
+        {
+            int v = i;
+            camButtons.Add(B(bar, CameraRig.FormViews[i].name, () => cameraRig.SetFormView(v), "cam"));
+        }
+        B(bar, "−", () => cameraRig.Zoom(1.25f), "cam");
+        B(bar, "+", () => cameraRig.Zoom(0.8f), "cam");
+        L(root, "Putar kamera: drag klik kanan  ·  Zoom: scroll atau −/+  ·  Ganti sudut: [C]", "hint");
         ApplyForm();
     }
 
