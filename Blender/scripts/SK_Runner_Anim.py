@@ -61,6 +61,7 @@ ADDUCT = 9.0
 # (aktif dari sebelum kontak sampai fase loading). Drop berlebih terkait cedera: tiap +1° -> odds cedera +80%
 # (Bramah et al. 2018, AJSM 46(12)). 4° = asumsi model untuk "drop kecil terkontrol" (bukan nilai norma terverifikasi).
 CPD = 4.0
+ARM_IN = 24.0                                        # lengan bawah diputar ke dalam saat ayun depan (derajat)
 OBL_SIGN = 1.0                                       # diisi build_actions: arah rotasi Y yang menurunkan sisi kanan
 SIDES = (("Left", 1, 0.0), ("Right", -1, 0.5))       # nama, tanda sisi, offset fase
 
@@ -304,11 +305,12 @@ class Poser:
         self.pb["Hips"].keyframe_insert("location", frame=frame)
 
 
-def pose_arms(ps, abd, arm_l, arm_r, el_l, el_r):
-    for side, sgn, a, e in (("Left", 1, arm_l, el_l), ("Right", -1, arm_r, el_r)):
+def pose_arms(ps, abd, arm_l, arm_r, el_l, el_r, in_l=0.0, in_r=0.0):
+    for side, sgn, a, e, i in (("Left", 1, arm_l, el_l, in_l), ("Right", -1, arm_r, el_r, in_r)):
         ps.rot(side + "Arm", "Y", sgn * abd)        # lengan dari A-pose turun ke samping badan
         ps.rot(side + "Arm", "X", -a)               # ayun: + = ke depan
         ps.rot(side + "ForeArm", "X", -e)           # tekuk siku
+        ps.rot(side + "ForeArm", "Z", sgn * OBL_SIGN * i)  # tangan mengarah sedikit ke garis tengah (tanpa menyilang)
 
 
 def pose_gait(ps, gt, phase):
@@ -343,7 +345,10 @@ def pose_gait(ps, gt, phase):
     e0, e1 = g["elbow"]
     pk = st + 0.76 * (1 - st) - 0.5
     c = lambda off: math.cos(2 * math.pi * (phase - pk - off))
-    pose_arms(ps, g["abd"], ab + aa * c(0), ab + aa * c(0.5), e0 + e1 * c(0), e0 + e1 * c(0.5))
+    # Ayunan depan sedikit ke dalam, belakang lurus: lengan menyeimbangkan putaran badan (Hinrichs 1987),
+    # tangan mendekati garis tengah tapi tidak menyilangnya (menyilang = rotasi badan berlebih).
+    pose_arms(ps, g["abd"], ab + aa * c(0), ab + aa * c(0.5), e0 + e1 * c(0), e0 + e1 * c(0.5),
+              ARM_IN * (1 + c(0)) / 2, ARM_IN * (1 + c(0.5)) / 2)
     ps.lift(gt.hip_z(phase) - gt.leg.H[1] - gt.leg.z0)
 
 

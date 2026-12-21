@@ -80,7 +80,7 @@ Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural an
 - **Pelvic drop terkontrol (gluteus medius):** saat satu kaki menapak, panggul sisi ayun turun maks `CPD` = 4° (puncak di tengah tumpu), lalu rata lagi saat melayang. Badan & paha dikompensasi tetap tegak, dan IK kaki tumpu memperhitungkan sendi pinggul yang naik `half_w·sin(drop)`.
 - **Lebar langkah:** paha dirapatkan `ADDUCT` = 9° (rest MakeHuman kakinya terbuka) dan telapak diputar balik agar tetap rata. Kaki mendarat dekat garis tengah tanpa menyilang.
 - **Badan:** condong dari pergelangan kaki (`lean`, dibagi ke Spine 50/30/20%), kepala tetap memandang lurus. Panggul berputar (`yaw`) ikut kaki ayun, dada berlawanan (×1,6), paha dikompensasi tetap lurus ke depan.
-- **Lengan:** ayun dari bahu berlawanan kaki, puncak depan saat paha lawan paling depan. Siku ±90°: lebih menekuk di depan, terbuka di belakang. Kepalan longgar, tidak menyilang garis tengah.
+- **Lengan:** ayun dari bahu berlawanan kaki, puncak depan saat paha lawan paling depan. Siku ±90°: lebih menekuk di depan, terbuka di belakang. Saat di depan, lengan bawah berputar ke dalam maks `ARM_IN` = 24° (tangan 15–18 cm dari garis tengah, sebelumnya 24 cm lurus maju-mundur) dan kembali lurus saat di belakang. Lengan menyeimbangkan putaran badan akibat kaki (Hinrichs 1987), jadi gerak sedikit diagonal itu natural asal tidak menyilang. Kepalan longgar.
 
 **Parameter per gaya** (`GAITS` di `SK_Runner_Anim.py`):
 
@@ -92,17 +92,17 @@ Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural an
 | Run | 176 | 4,0 m/s | 0,30 | 0,28 | 22 / – / 20° | 3,5 cm | (0,−3) (0.1,0) (0.4,0) (1,66) | 50° | 112° | 7° | (−14, 34) | (50, 18) | 7° |
 | Sprint | 196 | 6,5 m/s | 0,20 | 0,28 | 24 / – / 14° | 3 cm | (0,10) (0.25,6) (0.35,8) (1,70) | 72° | 128° | 10° | (−10, 52) | (48, 22) | 8° |
 
-Konstanta global: `ADDUCT` 9°, `CPD` 4°, abduksi lengan 32–36°. Sudut lutut di tabel parameter = input IK relatif pose rest (pose rest sudah menekuk ±6°). Pitch telapak: − = tumit duluan, + = ujung kaki ke bawah. `land` = posisi pergelangan saat mendarat di depan pinggul, sebagai fraksi jarak tempuh selama tumpu.
+Konstanta global: `ADDUCT` 9°, `CPD` 4°, `ARM_IN` 24°, abduksi lengan 32–36°. Sudut lutut di tabel parameter = input IK relatif pose rest (pose rest sudah menekuk ±6°). Pitch telapak: − = tumit duluan, + = ujung kaki ke bawah. `land` = posisi pergelangan saat mendarat di depan pinggul, sebagai fraksi jarak tempuh selama tumpu.
 
 **Hasil ukur** (otomatis: `blender -b Blender/SK_Runner.blend --factory-startup --python Blender/scripts/measure_gait.py`):
 
 | Gaya | GCT | Tibia saat kontak | Pergelangan di depan pinggul | Lutut kontak | Lutut maks tumpu | Paha saat toe-off | Lutut maks ayun | Paha maks ke depan | Osilasi vertikal | Lebar langkah | Siku | Condong badan |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Walk | 664 ms | +17,7° | 32 cm | 10° | 36° | −31° | 68° | 38° | 4,2 cm | 11,5 cm | 25–40° | 2,4° |
-| SlowJog | 330 ms | +1,9° | 17 cm | 20° | 48° | −3° | 97° | 39° | 4,6 cm | 11,4 cm | 76–104° | 3,9° |
-| Jog | 278 ms | +2,4° | 22 cm | 26° | 50° | −10° | 102° | 42° | 5,2 cm | 11,4 cm | 76–108° | 4,7° |
-| Run | 205 ms | +3,8° | 23 cm | 24° | 52° | −20° | 117° | 55° | 5,2 cm | 11,4 cm | 78–113° | 6,2° |
-| Sprint | 122 ms | +2,3° | 22 cm | 26° | 49° | −24° | 133° | 77° | 6,5 cm | 11,4 cm | 72–115° | 8,5° |
+| Walk | 664 ms | +17,7° | 32 cm | 10° | 36° | −31° | 68° | 38° | 4,2 cm | 11,5 cm | 25–43° | 2,4° |
+| SlowJog | 330 ms | +1,9° | 17 cm | 20° | 48° | −3° | 97° | 39° | 4,6 cm | 11,4 cm | 76–107° | 3,9° |
+| Jog | 278 ms | +2,4° | 22 cm | 26° | 50° | −10° | 102° | 42° | 5,2 cm | 11,4 cm | 76–111° | 4,7° |
+| Run | 205 ms | +3,8° | 23 cm | 24° | 52° | −20° | 117° | 55° | 5,2 cm | 11,4 cm | 78–117° | 6,2° |
+| Sprint | 122 ms | +2,3° | 22 cm | 26° | 49° | −24° | 133° | 77° | 6,5 cm | 11,4 cm | 72–117° | 8,5° |
 
 Lutut/siku: 0° = lurus. Tibia/paha: dari vertikal, + = ke depan. Tangan tidak pernah menyilang garis tengah. Jalan kaki memang mendarat dengan tumit dan lutut hampir lurus (tibia +17,7° normal untuk jalan).
 
@@ -117,7 +117,7 @@ Lutut/siku: 0° = lurus. Tibia/paha: dari vertikal, + = ke depan. Tangan tidak p
 | Pelvic drop | kecil; tiap +1° → odds cedera +80% | 4° (asumsi model) | [Bramah 2018](https://pubmed.ncbi.nlm.nih.gov/30193080/) |
 | Lutut maks saat ayun | 90° (jog) – 125°+ (cepat) | 97–133° | [Physio-pedia: Running Biomechanics](https://www.physio-pedia.com/Running_Biomechanics) |
 | Pinggul maks ke depan | ±45–55° (lari), lebih tinggi saat sprint | Run 55°, Sprint 77° | idem |
-| Siku | ±90°, ayun dari bahu, tidak menyilang (tanpa ayun lengan biaya +8–13%) | 72–115° | [Outside](https://run.outsideonline.com/training/getting-started/the-basics-of-arm-form-for-runners/), [Arellano & Kram 2014](https://cob.silverchair.com/jeb/article/217/14/2456/12120/The-metabolic-cost-of-human-running-is-swinging) |
+| Siku | ±90°, ayun dari bahu, tidak menyilang (tanpa ayun lengan biaya +8–13%) | 72–117°, tangan depan 15–18 cm dari garis tengah | [Outside](https://run.outsideonline.com/training/getting-started/the-basics-of-arm-form-for-runners/), [Arellano & Kram 2014](https://cob.silverchair.com/jeb/article/217/14/2456/12120/The-metabolic-cost-of-human-running-is-swinging) |
 
 **Cek otomatis** (dicetak saat `SK_Runner_Anim.py` jalan, gagal bila > 10 mm): titik tumpu dari tanah maks 0,8–6,3 mm, selip ≤ 5,3 mm, titik terendah kedua kaki ≥ −6,3 mm (ujung sepatu di akhir tumpu Run). Tibia saat kontak juga dicetak.
 
