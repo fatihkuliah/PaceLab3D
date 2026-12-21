@@ -22,6 +22,19 @@ Kontrol: bar kamera di bawah layar atau **C** (belakang, samping, depan, orbit, 
 
 Sudah dicek: 400 m @ 4:00/km = 96,000 s (Pace Simulator); rep 400 m dari diam = 97,2 s (96 s + akselerasi); race 1600 m 4 pelari selesai dengan selisih ±7 s; build Linux jalan tanpa exception.
 
+## Tangkapan layar
+
+| | |
+|---|---|
+| ![Menu utama](Docs/img/unity_menu.png) Menu utama | ![Pace Simulator](Docs/img/unity_pace_sim.png) Pace Simulator + panel jam lari (HR, zona, laktat, VO2, GCT) |
+| ![Form Visualizer serong depan](Docs/img/unity_form_oblique.png) Form Visualizer, kamera serong depan | ![Form Visualizer kaki](Docs/img/unity_form_feet.png) Form Visualizer, kamera kaki (cek overstride) |
+| ![Training Mode](Docs/img/unity_training_menu.png) Training Mode: 13 metode bersumber | ![Training HUD](Docs/img/unity_training_hud.png) Latihan interval berjalan |
+| ![Hasil latihan](Docs/img/unity_training_result.png) Hasil latihan + fisiologi | ![Stadion](Docs/img/unity_overview.png) Stadion 400 m |
+
+Gaya lari dari samping (Walk, SlowJog, Jog, Run, Sprint):
+
+![Lima gaya lari](Docs/img/runner_unity.png)
+
 ## Struktur
 
 ```

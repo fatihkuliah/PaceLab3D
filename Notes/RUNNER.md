@@ -144,7 +144,7 @@ Lutut/siku: 0° = lurus. Tibia/paha: dari vertikal, + = ke depan. Tangan tidak p
 | Run | 20 | 0,67 s | 176 spm | 4,0 m/s (4:10/km) |
 | Sprint | 18 | 0,60 s | 196 spm | 6,5 m/s (2:34/km) |
 
-![Run](../Docs/img/runner_anim_run.png)
+![Run 4 m/s: satu siklus dari samping (di Unity, slow-motion 0,1×)](../Docs/img/runner_anim_run.png)
 
 ## Di Unity
 
@@ -154,7 +154,7 @@ Lutut/siku: 0° = lurus. Tibia/paha: dari vertikal, + = ke depan. Tangan tidak p
   - `AnimSpeed`: pengali kecepatan putar. Untuk cadence tertentu: `AnimSpeed = cadence_target / cadence_dasar` (cadence dasar diinterpolasi dari tabel di atas).
 - Prefab: `Assets/_Project/Prefabs/Runner.prefab` (Animator terpasang, root motion mati).
 
-![Unity: Idle, Jog, Run, Sprint](../Docs/img/runner_unity.png)
+![Unity dari samping: Walk 12:00, SlowJog 8:30, Jog 6:00, Run 4:10, Sprint 2:34 /km](../Docs/img/runner_unity.png)
 
 ## Yang belum
 
