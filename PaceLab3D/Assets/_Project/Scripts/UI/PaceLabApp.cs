@@ -48,6 +48,9 @@ public class PaceLabApp : MonoBehaviour
     Slider sPace, sCad, sStride;
     readonly List<VisualElement> zoneCells = new();
     readonly List<Button> camButtons = new();
+    readonly List<VisualElement> muscleFill = new();
+    Label musclePhase;
+    VisualElement stanceBar, phaseMarker;
 
     // ---------------------------------------------------------------- siklus hidup
     void OnEnable()
@@ -86,6 +89,7 @@ public class PaceLabApp : MonoBehaviour
                 ? cameraRig.mode == CameraRig.Mode.Analysis && cameraRig.formView == i
                 : (int)cameraRig.mode == i);
         UpdateHud();
+        UpdateMuscles();
         if (scoreboardText) scoreboardText.text = player && mode is Mode.PaceSim or Mode.Training or Mode.Race
             ? PaceMath.FormatTime(player.finished ? player.FinishTime : player.elapsed) : "PACELAB 3D";
     }
@@ -170,6 +174,8 @@ public class PaceLabApp : MonoBehaviour
         watchHr = null;
         zoneCells.Clear();
         camButtons.Clear();
+        muscleFill.Clear();
+        musclePhase = null;
     }
 
     /// Baris tombol sudut pandang kamera.
@@ -498,7 +504,58 @@ public class PaceLabApp : MonoBehaviour
         B(bar, "−", () => cameraRig.Zoom(1.25f), "cam");
         B(bar, "+", () => cameraRig.Zoom(0.8f), "cam");
         L(root, "Putar kamera: drag klik kanan  ·  Zoom: scroll atau −/+  ·  Ganti sudut: [C]", "hint");
+        BuildMuscles();
         ApplyForm();
+    }
+
+    /// Panel otot aktif kaki kiri, sinkron dengan fase animasi (pakai slow-motion untuk mengamati).
+    void BuildMuscles()
+    {
+        var c = Card("muscles");
+        L(c, "Otot aktif · kaki kiri", "h2");
+        musclePhase = L(c, "", "muscle-phase");
+        var tl = new VisualElement();
+        tl.AddToClassList("phase-track");
+        stanceBar = new VisualElement();
+        stanceBar.AddToClassList("phase-stance");
+        phaseMarker = new VisualElement();
+        phaseMarker.AddToClassList("phase-marker");
+        tl.Add(stanceBar);
+        tl.Add(phaseMarker);
+        c.Add(tl);
+        L(c, "oranye = menapak (stance) · abu = ayun (swing)", "credits");
+        foreach (var m in Muscles.All)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("muscle-row");
+            var head = ButtonRow(row, "muscle-head");
+            L(head, m.name, "muscle-name");
+            var bar = new VisualElement();
+            bar.AddToClassList("bar");
+            bar.AddToClassList("muscle-bar");
+            var fill = new VisualElement();
+            fill.AddToClassList("bar-fill");
+            fill.style.backgroundColor = m.color;
+            bar.Add(fill);
+            head.Add(bar);
+            L(row, m.role, "muscle-role");
+            c.Add(row);
+            muscleFill.Add(fill);
+        }
+        L(c, "Pola kualitatif dari studi EMG (Lieberman 2006, Chumanov 2012, Hamner 2010). Detail: Notes/BIOMEKANIKA.md", "credits");
+    }
+
+    void UpdateMuscles()
+    {
+        if (musclePhase == null || runners.Count == 0 || !runners[0]) return;
+        var m = runners[0].Motor;
+        float ph = m.GaitPhase, duty = m.DutyFactor, t = Muscles.EventTime(ph, duty);
+        bool flight = duty < 0.5f && (ph > duty && ph < 0.5f || ph > duty + 0.5f);
+        musclePhase.text = Muscles.PhaseName(t) + (flight ? "  ·  melayang (kedua kaki di udara)" : "");
+        stanceBar.style.width = Length.Percent(duty * 100f);
+        phaseMarker.style.left = Length.Percent(ph * 100f);
+        for (int i = 0; i < muscleFill.Count; i++)
+            muscleFill[i].style.width = Length.Percent(Muscles.Activation(Muscles.All[i], t) * 100f);
     }
 
     void AddCompareRunner()

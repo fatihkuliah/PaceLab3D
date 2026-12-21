@@ -57,6 +57,11 @@ IDLE_FRAMES = 72
 # jalan ±13% panjang tungkai (±12 cm). Rest MakeHuman kakinya terbuka (pergelangan 31 cm) -> rapatkan paha
 # sampai jarak antar pergelangan ±12 cm (sepatu tidak bertabrakan saat kaki berayun melewati kaki tumpu).
 ADDUCT = 9.0
+# Pelvic drop: saat satu kaki menapak, panggul sisi kaki ayun turun sedikit lalu ditahan gluteus medius
+# (aktif dari sebelum kontak sampai fase loading). Drop berlebih terkait cedera: tiap +1° -> odds cedera +80%
+# (Bramah et al. 2018, AJSM 46(12)). 4° = asumsi model untuk "drop kecil terkontrol" (bukan nilai norma terverifikasi).
+CPD = 4.0
+OBL_SIGN = 1.0                                       # diisi build_actions: arah rotasi Y yang menurunkan sisi kanan
 SIDES = (("Left", 1, 0.0), ("Right", -1, 0.5))       # nama, tanda sisi, offset fase
 
 
@@ -191,12 +196,19 @@ class Gait:
         yaw = self.yaw(ph_leg if sgn > 0 else ph_leg - 0.5)
         return self.leg.H[0] - sgn * self.leg.half_w * math.sin(math.radians(yaw))
 
+    def drop(self, ph_leg):
+        """Pelvic drop sisi ayun (derajat, >= 0) selama kaki ini menapak; puncak di tengah stance."""
+        st, ph = self.g["stance"], ph_leg % 1.0
+        return CPD * math.sin(math.pi * ph / st) if ph < st else 0.0
+
     def stance_joints(self, ph, sgn=1):
         """Fase kaki (0..stance) -> (hip, knee, ankle, toe) dengan IK; ph global = ph kaki ini."""
         g, leg = self.g, self.leg
         u = ph / g["stance"]
         A = self.ankle_stance(u)
-        hip, knee = leg.ik((self.hip_f(ph, sgn), self.hip_z(ph)), A)
+        # panggul miring: sendi pinggul sisi tumpu naik half_w * sin(drop) -> IK menekuk lutut agar kaki tetap menapak
+        hz = self.hip_z(ph) + leg.half_w * math.sin(math.radians(self.drop(ph)))
+        hip, knee = leg.ik((self.hip_f(ph, sgn), hz), A)
         pitch = smooth_keys(g["pitch"], u)
         return hip, knee, pitch + hip - knee, -min(max(pitch, 0.0), 60.0)
 
@@ -280,6 +292,9 @@ def pose_gait(ps, gt, phase):
     ps.curl_fingers(30)                             # kepalan longgar (tangan rileks)
     yaw = gt.yaw(phase)
     ps.rot("Hips", "Z", yaw)                        # panggul berputar ikut kaki yang berayun
+    obl = OBL_SIGN * (gt.drop(phase) - gt.drop(phase + 0.5))
+    ps.rot("Hips", "Y", obl)                        # pelvic drop kecil (sisi ayun turun), ditahan gluteus medius
+    ps.rot("Spine", "Y", -obl)                      # badan tetap tegak
     lean = g["lean"]                                # condong dari pergelangan kaki: badan lurus, tidak menekuk pinggang
     ps.rot("Spine", "X", lean * 0.5)
     ps.rot("Spine1", "X", lean * 0.3)
@@ -291,6 +306,7 @@ def pose_gait(ps, gt, phase):
     for side, sgn, off in SIDES:
         hip, knee, ankle, toe = gt.joints(phase + off, sgn)
         ps.rot(side + "UpLeg", "Z", -yaw)           # kaki tetap lurus ke depan walau panggul berputar
+        ps.rot(side + "UpLeg", "Y", -obl)           # paha tetap tegak walau panggul miring (= adduksi pinggul relatif panggul)
         ps.rot(side + "UpLeg", "Y", sgn * ADDUCT)   # kaki mendarat di bawah badan (rest agak terbuka)
         ps.rot(side + "UpLeg", "X", -hip)
         ps.rot(side + "Leg", "X", knee)
@@ -350,9 +366,12 @@ def pose_idle(ps, t):
 
 
 def build_actions(rig):
+    global OBL_SIGN
     ps = Poser(rig)
     rig.animation_data_create()
     ps.reset()
+    # rotasi +Y menurunkan titik di +x -> pilih tanda yang menurunkan sisi kanan saat kaki kiri menapak
+    OBL_SIGN = 1.0 if ps.head("RightUpLeg").x > ps.head("Hips").x else -1.0
     for side, sgn, _ in SIDES:
         ps.rot(side + "UpLeg", "Y", sgn * ADDUCT)
         ps.rot(side + "Foot", "Y", -sgn * ADDUCT)

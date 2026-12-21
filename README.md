@@ -16,6 +16,8 @@ Buka scene `Assets/_Project/Scenes/TrackScene.unity`, lalu tekan Play. Scene bis
 | Profil Pelari | Umur, berat, HR istirahat, PR 5K → VDOT, HRmax, zona HR, pace E/M/T/I/R, prediksi lomba. Detail rumus & sumber: [Notes/TRAINING.md](Notes/TRAINING.md) |
 | Race Strategy vs AI | 1600/3000/5000 m melawan 1–3 AI (FSM Pacing/Drafting/Overtake/Kick/Fatigued) dengan model stamina |
 
+Form Visualizer juga menampilkan panel **Otot aktif** (glutes, quadriceps, betis, hamstring, fleksor pinggul, tibialis) yang sinkron dengan fase langkah; riset di [Notes/BIOMEKANIKA.md](Notes/BIOMEKANIKA.md).
+
 Kontrol: bar kamera di bawah layar atau **C** (belakang, samping, depan, orbit, mata pelari, drone, atas, siaran TV, stadion), **Esc** pause, saat race **↑/↓** pace ±5 s/km dan **Spasi** sprint akhir. Tombol 1–20× mempercepat waktu (Pace Simulator/Training).
 
 Sudah dicek: 400 m @ 4:00/km = 96,000 s (Pace Simulator); rep 400 m dari diam = 97,2 s (96 s + akselerasi); race 1600 m 4 pelari selesai dengan selisih ±7 s; build Linux jalan tanpa exception.

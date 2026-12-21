@@ -104,3 +104,16 @@
 
 /* ---- pengaturan */
 .settings { left: 50%; top: 50%; translate: -50% -50%; width: 520px; }
+
+/* ---- otot aktif (Form Visualizer) */
+.muscles { right: 24px; top: 24px; width: 400px; padding: 12px 16px; }
+.h2 { font-size: 18px; -unity-font-style: bold; color: rgb(255, 122, 40); }
+.muscle-phase { font-size: 14px; -unity-font-style: bold; margin: 2px 0 4px 0; white-space: normal; }
+.phase-track { height: 10px; background-color: rgba(255, 255, 255, 0.15); border-radius: 3px; }
+.phase-stance { position: absolute; left: 0; top: 0; bottom: 0; background-color: rgba(255, 122, 40, 0.7); border-radius: 3px; }
+.phase-marker { position: absolute; top: -3px; width: 3px; height: 16px; background-color: rgb(255, 255, 255); }
+.muscle-row { margin-top: 6px; }
+.muscle-head { flex-direction: row; align-items: center; margin-top: 0; }
+.muscle-name { width: 170px; font-size: 13px; -unity-font-style: bold; white-space: normal; }
+.muscle-bar { flex-grow: 1; margin-top: 0; height: 10px; }
+.muscle-role { font-size: 11px; color: rgb(170, 175, 180); white-space: normal; }

@@ -29,6 +29,24 @@ public class RunnerMotor : MonoBehaviour
     static readonly float[] ClipSpeed = { 1.4f, 1.6f, 1.8f, 2.78f, 4.0f, 6.5f };
     static readonly float[] ClipCadence = { 112f, 128f, 160f, 164f, 176f, 196f };
 
+    // duty factor (porsi siklus kaki menapak) tiap klip, urutan sama dengan ClipSpeed (SK_Runner_Anim.py)
+    static readonly float[] ClipDuty = { 0.62f, 0.62f, 0.44f, 0.40f, 0.34f, 0.25f };
+
+    /// Fase siklus kaki kiri 0..1 (0 = kaki kiri mendarat); klip blend tree tersinkron per normalized time.
+    public float GaitPhase => anim ? Mathf.Repeat(anim.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f) : 0f;
+
+    public float DutyFactor
+    {
+        get
+        {
+            float v = anim ? anim.GetFloat(SpeedId) : speed;
+            if (v <= ClipSpeed[0]) return ClipDuty[0];
+            for (int i = 1; i < ClipSpeed.Length; i++)
+                if (v <= ClipSpeed[i]) return Mathf.Lerp(ClipDuty[i - 1], ClipDuty[i], Mathf.InverseLerp(ClipSpeed[i - 1], ClipSpeed[i], v));
+            return ClipDuty[^1];
+        }
+    }
+
     void Awake() => anim = GetComponentInChildren<Animator>();
 
     void Start() => Place();
