@@ -49,7 +49,10 @@ GAITS = {
                    lean=10, arm=(-10, 52), elbow=(48, 22), yaw=8, abd=32),
 }
 IDLE_FRAMES = 72
-ADDUCT = 3.5                                         # derajat, rest MakeHuman kakinya agak terbuka
+# Lebar langkah lari: kaki mendarat dekat garis tengah badan (±0–3 cm dari garis tengah, Cavanagh 1987 via Arellano & Kram 2011),
+# jalan ±13% panjang tungkai (±12 cm). Rest MakeHuman kakinya terbuka (pergelangan 31 cm) -> rapatkan paha
+# sampai jarak antar pergelangan ±12 cm (sepatu tidak bertabrakan saat kaki berayun melewati kaki tumpu).
+ADDUCT = 9.0
 SIDES = (("Left", 1, 0.0), ("Right", -1, 0.5))       # nama, tanda sisi, offset fase
 
 
@@ -288,6 +291,7 @@ def pose_gait(ps, gt, phase):
         ps.rot(side + "UpLeg", "X", -hip)
         ps.rot(side + "Leg", "X", knee)
         ps.rot(side + "Foot", "X", ankle)
+        ps.rot(side + "Foot", "Y", -sgn * ADDUCT)   # telapak tetap rata (tidak miring ke dalam karena paha dirapatkan)
         ps.rot(side + "ToeBase", "X", toe)          # jari tetap rata di tanah saat tumit naik
     # lengan berayun dari bahu, berlawanan kaki: lengan kiri paling depan saat paha kanan paling depan
     ab, aa = g["arm"]
@@ -333,9 +337,10 @@ def pose_idle(ps, t):
     ps.rot("Spine2", "X", -0.8 * br)
     ps.rot("Head", "X", 0.8 * br)
     for side, sgn in (("Left", 1), ("Right", -1)):
-        ps.rot(side + "UpLeg", "Y", sgn * 2.5)
+        ps.rot(side + "UpLeg", "Y", sgn * 6.0)      # berdiri: kaki selebar panggul (±21 cm)
         ps.rot(side + "Leg", "X", 4)
         ps.rot(side + "Foot", "X", -3)
+        ps.rot(side + "Foot", "Y", -sgn * 6.0)
     pose_arms(ps, 38, 2 + 1.5 * br, 2 - 1.5 * br, -30, -30)
     ps.lift(-ps.ground_z())
 
@@ -346,6 +351,7 @@ def build_actions(rig):
     ps.reset()
     for side, sgn, _ in SIDES:
         ps.rot(side + "UpLeg", "Y", sgn * ADDUCT)
+        ps.rot(side + "Foot", "Y", -sgn * ADDUCT)
     leg = Leg2D(ps, "Left")
     made = []
     specs = [("Idle", IDLE_FRAMES, lambda f, n: pose_idle(ps, f / n))]
