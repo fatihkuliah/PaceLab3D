@@ -110,6 +110,8 @@ Nilai di antaranya diinterpolasi linear.
 
 ## 5. Daftar Aset 3D (Blender)
 
+> Detail lengkap (spesifikasi, metode, export, checklist): [ASSETS.md](ASSETS.md)
+
 | # | Aset | Prioritas | Catatan |
 |---|---|---|---|
 | 1 | **Lintasan atletik 400 m** + lapangan rumput | WAJIB | Ukuran nyata (lihat §4). UV untuk tekstur tartan & garis lane |
