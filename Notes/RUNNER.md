@@ -72,31 +72,54 @@ Tekstur: `Blender/export/textures/T_Runner_Skin.png`, `T_Runner_Eye.png`.
 
 Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural animation*). Tiap gaya = satu siklus 2 langkah yang loop. Semua in-place; perpindahan diatur script Unity.
 
-**Cara kerja (v2, berbasis form lari yang benar):**
-- **Kaki stance pakai IK analitik 2 tulang.** Titik tumpu (tumit, lalu sendi jari saat tumit naik) dikunci di tanah dan bergerak mundur tepat sebesar kecepatan clip, jadi di Unity kaki tidak selip. Telapak berguling tumit → rata → jari (jari tetap rata saat tumit naik).
-- **Kaki ayun** memakai kunci sudut dari literatur: heel recovery (lutut menekuk maks) lalu knee drive (paha ke depan), kemudian lutut membuka dan kaki ditarik ke bawah badan sebelum mendarat.
-- **Tinggi pinggul**: terendah di tengah stance (redaman lutut), tertinggi di tengah fase melayang. Osilasi vertikal: SlowJog 6,4 cm, Jog 6,7 cm, Run 8 cm, Sprint 6,4 cm, Walk 4,2 cm (pendulum terbalik).
-- **Pelvic drop terkontrol**: saat satu kaki menapak, panggul sisi ayun turun 4° (puncak di tengah stance) lalu kembali rata. Badan dan paha dikompensasi tetap tegak, dan IK kaki tumpu memperhitungkan sendi pinggul yang naik. Ini fungsi gluteus medius; lihat [BIOMEKANIKA.md](BIOMEKANIKA.md).
-- **Lintasan pinggul berbasis fisika** (perbaikan "keangkat sebelum mendarat"): dulu ada parameter `flight` yang menaikkan pinggul 3–5 cm dalam ±40 ms. Sekarang fase melayang = parabola balistik (g = 9,81) dari toe-off ke kontak, dan fase tumpu = kurva Hermite halus dengan kecepatan vertikal menyambung. Diverifikasi di Unity: perubahan maks 0,57 cm/10 ms, tanpa lonjakan.
-- **Running economy**: waktu kontak dipersingkat (Jog 0,40→0,38, Run 0,34→0,30, Sprint 0,25→0,20 duty factor) supaya kaki tidak tertinggal jauh saat toe-off. Lutut maks saat menapak 48–52° (dulu s/d 63°), osilasi vertikal 4,7–6,5 cm.
-- **Anti-overstride**: saat mendarat tulang kering hampir tegak, lutut di atas pergelangan kaki. Sudut tibia saat kontak: SlowJog +1,9°, Jog +3,1°, Run +3,0°, Sprint +4,0° (sebelumnya 5,3 / 7,9 / 9,3 / 13,2°). Pelari tanpa keluhan rata-rata ±6,4°, kelompok nyeri SI ±10° ([PMC8989488](https://pmc.ncbi.nlm.nih.gov/articles/PMC8989488/table/tbl_002)); tibia vertikal/fleksi meredam impak lebih baik daripada tibia ekstensi ([Physio-pedia, Souza 2016](https://www.physio-pedia.com/Assessment_of_Running_Biomechanics)); overstriding = rem lebih besar ([Marathon Handbook](https://marathonhandbook.com/overstriding/)). Dicapai dengan lutut lebih menekuk saat kontak dan titik mendarat sedikit mundur. Kalau titik mendarat saja yang dimundurkan, pinggul turun terlalu dalam saat toe-off dan osilasi vertikal naik ke 15–25 cm. Jalan kaki tetap mendarat dengan tumit (tibia +17,6°, normal untuk jalan).
-- **Lebar langkah**: jarak antar pergelangan kaki ±11,4 cm di semua gaya (sebelumnya 27,6 cm, lebih lebar dari panggul 21 cm, jadi terlihat ngangkang). Saat lari, kaki mendarat dekat garis tengah badan (lebar langkah mendekati nol; [Arellano & Kram 2011](https://grants.hhp.uh.edu/arellano/docs/J%20Biomech%202011%20Arellano.pdf)), tapi tidak menyilang (crossover gait menaikkan strain IT band >20%; [iRunFar](https://irunfar.com/going-wide-the-role-of-stride-width-in-running-injury-and-economy), [RunnersConnect](https://runnersconnect.net/running-injury-prevention/stride-width-injuries/)). Telapak diputar balik agar tetap rata. Pose Idle selebar panggul (20 cm).
-- **Badan**: condong ke depan dari pergelangan kaki (5–10°), punggung lurus, kepala tetap memandang lurus. Panggul berputar mengikuti kaki ayun, dada berlawanan.
-- **Lengan**: berayun dari bahu, berlawanan dengan kaki. Siku ±90°, lebih menekuk saat di depan (tangan ke dada) dan terbuka di belakang (tangan lewat pinggang). Ayunan depan-belakang tanpa menyilang garis tengah, kepalan longgar.
+**Cara kerja (v3, berbasis biomekanika & running economy; riset lengkap di [BIOMEKANIKA.md](BIOMEKANIKA.md)):**
+- **Kaki tumpu: IK analitik 2 tulang.** Titik tumpu (tumit, lalu sendi jari saat tumit naik) dikunci di tanah dan bergerak mundur tepat sebesar kecepatan klip, jadi di Unity kaki tidak selip. Telapak berguling tumit → rata → jari (jari tetap rata saat tumit naik).
+- **Kaki ayun:** kunci sudut dari literatur. Urutannya heel recovery (lutut menekuk maks), knee drive (paha ke depan), lalu tungkai bawah ditarik balik ke bawah badan sebelum mendarat.
+- **Lintasan pinggul berbasis fisika.** Fase tumpu = kurva Hermite halus: dari tinggi kontak turun ke titik terendah di 45% tumpu (kaki meredam seperti pegas, `drop`), lalu naik ke toe-off. Fase melayang = parabola balistik (g = 9,81 m/s²) dari toe-off ke kontak berikutnya, dengan kecepatan vertikal yang menyambung. Tinggi toe-off dibatasi ≤ tinggi kontak (langkah simetris). Ini menggantikan parameter `flight` lama yang menaikkan pinggul 3–5 cm dalam ±40 ms ("keangkat" sebelum mendarat). Di Unity perubahan maksnya 0,57 cm per 10 ms.
+- **Anti-overstride:** tulang kering hampir tegak saat kontak (lutut di atas pergelangan), dicapai lewat tekukan lutut kontak + titik mendarat (`land`) + waktu kontak yang lebih singkat.
+- **Pelvic drop terkontrol (gluteus medius):** saat satu kaki menapak, panggul sisi ayun turun maks `CPD` = 4° (puncak di tengah tumpu), lalu rata lagi saat melayang. Badan & paha dikompensasi tetap tegak, dan IK kaki tumpu memperhitungkan sendi pinggul yang naik `half_w·sin(drop)`.
+- **Lebar langkah:** paha dirapatkan `ADDUCT` = 9° (rest MakeHuman kakinya terbuka) dan telapak diputar balik agar tetap rata. Kaki mendarat dekat garis tengah tanpa menyilang.
+- **Badan:** condong dari pergelangan kaki (`lean`, dibagi ke Spine 50/30/20%), kepala tetap memandang lurus. Panggul berputar (`yaw`) ikut kaki ayun, dada berlawanan (×1,6), paha dikompensasi tetap lurus ke depan.
+- **Lengan:** ayun dari bahu berlawanan kaki, puncak depan saat paha lawan paling depan. Siku ±90°: lebih menekuk di depan, terbuka di belakang. Kepalan longgar, tidak menyilang garis tengah.
 
-**Acuan form:**
+**Parameter per gaya** (`GAITS` di `SK_Runner_Anim.py`):
 
-| Aspek | Acuan | Di animasi (Run 4 m/s) |
-|---|---|---|
-| Posisi mendarat | dekat di bawah badan, bukan jauh di depan (anti-overstriding) | pergelangan kaki 0,30 m di depan pinggul |
-| Lutut saat kontak / tengah stance | ±20° / ±40° | 20° / ±40° |
-| Lutut maks saat ayun | 90° (jog) – 125° (lari cepat) | Jog 96°, Run 112°, Sprint 128° |
-| Pinggul maks saat ayun | ±45–55° | Run 50°, Sprint 72° |
-| Lengan | siku ±90°, ayun dari bahu | siku 76–114° fleksi |
+| Gaya | Cadence | Kecepatan | Duty (stance) | land | Lutut kontak / tengah / toe-off | drop | Pitch telapak [(u, °)] | Pinggul ayun maks | Lutut ayun maks | Condong | Lengan (bias, amp) | Siku (dasar, amp) | Rotasi panggul |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Walk | 112 | 1,4 m/s | 0,62 | 0,34 | 3 / 20 / 0° | 0 | (0,−16) (0.2,0) (0.5,0) (1,52) | 33° | 62° | 2° | (−6, 16) | (−14, 8) | 4° |
+| SlowJog | 160 | 1,8 m/s | 0,44 | 0,28 | 18 / – / 18° | 4,5 cm | (0,−8) (0.15,0) (0.45,0) (1,56) | 34° | 92° | 4° | (−10, 24) | (44, 14) | 5° |
+| Jog | 164 | 2,78 m/s | 0,38 | 0,28 | 24 / – / 22° | 4,5 cm | (0,−7) (0.14,0) (0.45,0) (1,62) | 38° | 96° | 5° | (−12, 30) | (46, 16) | 6° |
+| Run | 176 | 4,0 m/s | 0,30 | 0,28 | 22 / – / 20° | 3,5 cm | (0,−3) (0.1,0) (0.4,0) (1,66) | 50° | 112° | 7° | (−14, 34) | (50, 18) | 7° |
+| Sprint | 196 | 6,5 m/s | 0,20 | 0,28 | 24 / – / 14° | 3 cm | (0,10) (0.25,6) (0.35,8) (1,70) | 72° | 128° | 10° | (−10, 52) | (48, 22) | 8° |
 
-Sumber: [Physio-pedia: Running Biomechanics](https://www.physio-pedia.com/Running_Biomechanics), [Outside: The Basics of Arm Form for Runners](https://run.outsideonline.com/training/getting-started/the-basics-of-arm-form-for-runners/), [Peloton: Running form](https://www.onepeloton.com/en-GB/blog/running-form).
+Konstanta global: `ADDUCT` 9°, `CPD` 4°, abduksi lengan 32–36°. Sudut lutut di tabel parameter = input IK relatif pose rest (pose rest sudah menekuk ±6°). Pitch telapak: − = tumit duluan, + = ujung kaki ke bawah. `land` = posisi pergelangan saat mendarat di depan pinggul, sebagai fraksi jarak tempuh selama tumpu.
 
-**Cek otomatis** (dicetak saat script jalan, gagal bila > 10 mm): titik tumpu dari tanah maks 0,2 mm (Jog/Run), 2,4 mm (Walk), 6,6 mm (Sprint); selip ≤ 4,2 mm; tidak ada titik yang menembus tanah lebih dari 6,6 mm.
+**Hasil ukur** (otomatis: `blender -b Blender/SK_Runner.blend --factory-startup --python Blender/scripts/measure_gait.py`):
+
+| Gaya | GCT | Tibia saat kontak | Pergelangan di depan pinggul | Lutut kontak | Lutut maks tumpu | Paha saat toe-off | Lutut maks ayun | Paha maks ke depan | Osilasi vertikal | Lebar langkah | Siku | Condong badan |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Walk | 664 ms | +17,7° | 32 cm | 10° | 36° | −31° | 68° | 38° | 4,2 cm | 11,5 cm | 25–40° | 2,4° |
+| SlowJog | 330 ms | +1,9° | 17 cm | 20° | 48° | −3° | 97° | 39° | 4,6 cm | 11,4 cm | 76–104° | 3,9° |
+| Jog | 278 ms | +2,4° | 22 cm | 26° | 50° | −10° | 102° | 42° | 5,2 cm | 11,4 cm | 76–108° | 4,7° |
+| Run | 205 ms | +3,8° | 23 cm | 24° | 52° | −20° | 117° | 55° | 5,2 cm | 11,4 cm | 78–113° | 6,2° |
+| Sprint | 122 ms | +2,3° | 22 cm | 26° | 49° | −24° | 133° | 77° | 6,5 cm | 11,4 cm | 72–115° | 8,5° |
+
+Lutut/siku: 0° = lurus. Tibia/paha: dari vertikal, + = ke depan. Tangan tidak pernah menyilang garis tengah. Jalan kaki memang mendarat dengan tumit dan lutut hampir lurus (tibia +17,7° normal untuk jalan).
+
+**Dibanding acuan:**
+
+| Aspek | Acuan | Di animasi | Sumber |
+|---|---|---|---|
+| Tibia saat kontak | hampir tegak; sehat ±6,4°, kelompok nyeri ±10° | 1,9–3,8° | [PMC8989488](https://pmc.ncbi.nlm.nih.gov/articles/PMC8989488/table/tbl_002), [Physio-pedia](https://www.physio-pedia.com/Assessment_of_Running_Biomechanics) |
+| Lutut maks saat tumpu | ±46° (43–51°); lebih kaku = lebih ekonomis | 48–52° | [PMC8131362](https://pmc.ncbi.nlm.nih.gov/articles/PMC8131362), [meta-analisis 2024](https://link.springer.com/article/10.1007/s40279-024-01997-3) |
+| Osilasi vertikal | lebih rendah = lebih ekonomis; Garmin < 6,4 cm sangat baik | 4,6–6,5 cm | [Moore 2016](https://pubmed.ncbi.nlm.nih.gov/26816209/) |
+| Lebar langkah | dekat garis tengah, tidak menyilang | 11,4 cm antar pergelangan | [Arellano & Kram 2011](https://grants.hhp.uh.edu/arellano/docs/J%20Biomech%202011%20Arellano.pdf) |
+| Pelvic drop | kecil; tiap +1° → odds cedera +80% | 4° (asumsi model) | [Bramah 2018](https://pubmed.ncbi.nlm.nih.gov/30193080/) |
+| Lutut maks saat ayun | 90° (jog) – 125°+ (cepat) | 97–133° | [Physio-pedia: Running Biomechanics](https://www.physio-pedia.com/Running_Biomechanics) |
+| Pinggul maks ke depan | ±45–55° (lari), lebih tinggi saat sprint | Run 55°, Sprint 77° | idem |
+| Siku | ±90°, ayun dari bahu, tidak menyilang (tanpa ayun lengan biaya +8–13%) | 72–115° | [Outside](https://run.outsideonline.com/training/getting-started/the-basics-of-arm-form-for-runners/), [Arellano & Kram 2014](https://cob.silverchair.com/jeb/article/217/14/2456/12120/The-metabolic-cost-of-human-running-is-swinging) |
+
+**Cek otomatis** (dicetak saat `SK_Runner_Anim.py` jalan, gagal bila > 10 mm): titik tumpu dari tanah maks 0,8–6,3 mm, selip ≤ 5,3 mm, titik terendah kedua kaki ≥ −6,3 mm (ujung sepatu di akhir tumpu Run). Tibia saat kontak juga dicetak.
 
 | Clip | Frame (30 fps) | Durasi | Cadence dasar | Kecepatan di blend tree |
 |---|---|---|---|---|
@@ -111,7 +134,7 @@ Sumber: [Physio-pedia: Running Biomechanics](https://www.physio-pedia.com/Runnin
 
 ## Di Unity
 
-- Model: `Assets/_Project/Art/Models/Runner/SK_Runner.fbx` (Humanoid, 5 clip loop, material URP Lit otomatis, tekstur di `textures/`).
+- Model: `Assets/_Project/Art/Models/Runner/SK_Runner.fbx` (Humanoid, 6 clip loop, material URP Lit otomatis, tekstur di `textures/`).
 - Animator: `Assets/_Project/Animator/AC_Runner.controller`, satu state `Locomotion` berisi blend tree 1D dengan parameter:
   - `Speed` (m/s): memilih campuran Idle@0 → Walk@1,4 → Walk@1,6 → SlowJog@1,8 → Jog@2,78 → Run@4 → Sprint@6,5. Walk dipasang dua kali supaya campuran jalan + lari (yang terlihat kaku) hanya di 1,6–1,8 m/s, mirip transisi jalan→lari manusia (±2 m/s). Pace 7:30–9:15/km memakai campuran SlowJog–Jog (sama-sama lari).
   - `AnimSpeed`: pengali kecepatan putar. Untuk cadence tertentu: `AnimSpeed = cadence_target / cadence_dasar` (cadence dasar diinterpolasi dari tabel di atas).
@@ -123,7 +146,7 @@ Sumber: [Physio-pedia: Running Biomechanics](https://www.physio-pedia.com/Runnin
 
 - Rambut hanya berupa warna gelap di kulit kepala (tertutup topi). Tidak ada alis.
 - Tidak ada logo/tulisan merek dan tampilan layar jam (butuh tekstur).
-- Animasi procedural: pergelangan tangan dan jari tangan statis, panggul tidak turun ke samping (pelvic drop). Untuk kualitas lebih, bisa diganti clip motion capture/Mixamo (rig sudah kompatibel).
+- Animasi procedural: pergelangan tangan dan jari tangan statis, pergelangan kaki tidak menekuk aktif di tengah tumpu (telapak rata). Untuk kualitas lebih, bisa diganti clip motion capture/Mixamo (rig sudah kompatibel).
 
 ## Membangun ulang
 
