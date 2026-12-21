@@ -1,4 +1,4 @@
-"""SK_Runner_Anim — animasi procedural untuk SK_Runner (Idle, Walk, Jog, Run, Sprint).
+"""SK_Runner_Anim — animasi procedural untuk SK_Runner (Idle, Walk, SlowJog, Jog, Run, Sprint).
 
 Jalankan SETELAH SK_Runner.py, dari root project:
     blender -b --factory-startup --python "Blender/scripts/SK_Runner_Anim.py"
@@ -34,6 +34,10 @@ GAITS = {
     "Walk":   dict(cadence=112, speed=1.4, stance=0.62, land=0.34, knee_st=(3, 20, 0), drop=0.0,
                    pitch=[(0, -16), (0.2, 0), (0.5, 0), (1, 52)], hip_sw=33, knee_sw=62, flight=0.0,
                    lean=2, arm=(-6, 16), elbow=(-14, 8), yaw=4, abd=36),
+    # jogging pelan (±7:30–9:30/km): tetap lari (ada fase melayang kecil), langkah pendek, cadence ±160
+    "SlowJog": dict(cadence=160, speed=1.8, stance=0.44, land=0.30, knee_st=(12, 0, 18), drop=0.018,
+                   pitch=[(0, -8), (0.15, 0), (0.45, 0), (1, 56)], hip_sw=32, knee_sw=82, flight=0.012,
+                   lean=4, arm=(-10, 24), elbow=(44, 14), yaw=5, abd=34),
     "Jog":    dict(cadence=164, speed=2.78, stance=0.40, land=0.32, knee_st=(18, 0, 22), drop=0.03,
                    pitch=[(0, -7), (0.14, 0), (0.45, 0), (1, 62)], hip_sw=38, knee_sw=96, flight=0.035,
                    lean=5, arm=(-12, 30), elbow=(46, 16), yaw=6, abd=34),
@@ -416,7 +420,7 @@ def main():
     for a in list(bpy.data.actions):                # jalankan ulang = bangun ulang
         bpy.data.actions.remove(a)
     made = build_actions(rig)
-    assert len(made) == 5 and all(n > 10 for _, n in made), made
+    assert len(made) == 6 and all(n > 10 for _, n in made), made
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     bpy.ops.object.select_all(action="DESELECT")
     meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig]

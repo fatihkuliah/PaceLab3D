@@ -10,8 +10,9 @@ public static class PaceMath
     public static float Cadence(float speed, float stride) => speed / Mathf.Max(stride, 0.01f) * 60f;
 
     // Tabel default mode Auto (pelari rekreasi; verifikasi ke jurnal sebelum masuk PPT).
-    static readonly float[] TabPace = { 480f, 360f, 300f, 240f, 180f };
-    static readonly float[] TabCadence = { 160f, 168f, 172f, 178f, 190f };
+    // > 9:16/km (< 1,8 m/s) = jalan kaki: cadence turun ke ±112 spm di 1,4 m/s (cocok klip Walk/SlowJog)
+    static readonly float[] TabPace = { 714f, 625f, 556f, 480f, 360f, 300f, 240f, 180f };
+    static readonly float[] TabCadence = { 112f, 128f, 160f, 160f, 168f, 172f, 178f, 190f };
 
     public static float DefaultCadence(float secPerKm)
     {
@@ -55,6 +56,7 @@ public static class PaceMath
     public static string Feedback(float cadence, float stride, float speed, out bool ok, float bodyHeight = 1.75f)
     {
         ok = false;
+        if (speed < 1.75f) { ok = true; return "Pace jalan kaki: cadence rendah itu normal saat berjalan."; }
         if (cadence < 160f) return "Cadence rendah (< 160 spm): cenderung overstriding, beban lutut naik.";
         if (speed < 3.4f && stride > 0.9f * bodyHeight) return "Langkah terlalu panjang untuk pace pelan.";
         if (cadence > 200f && speed < 3f) return "Cadence sangat tinggi untuk pace pelan: langkah terlalu pendek.";

@@ -25,8 +25,9 @@ public class RunnerMotor : MonoBehaviour
     Animator anim;
     static readonly int SpeedId = Animator.StringToHash("Speed"), AnimSpeedId = Animator.StringToHash("AnimSpeed");
     // ambang blend tree AC_Runner dan cadence dasar tiap klip (Notes/RUNNER.md)
-    static readonly float[] ClipSpeed = { 1.4f, 2.78f, 4.0f, 6.5f };
-    static readonly float[] ClipCadence = { 112f, 164f, 176f, 196f };
+    // Walk dipakai dua kali (1,4 & 1,6) supaya campuran jalan+lari hanya di 1,6–1,8 m/s; cadence 128 = Walk diputar tanpa selip di 1,6 m/s
+    static readonly float[] ClipSpeed = { 1.4f, 1.6f, 1.8f, 2.78f, 4.0f, 6.5f };
+    static readonly float[] ClipCadence = { 112f, 128f, 160f, 164f, 176f, 196f };
 
     void Awake() => anim = GetComponentInChildren<Animator>();
 

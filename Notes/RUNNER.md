@@ -75,7 +75,7 @@ Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural an
 **Cara kerja (v2, berbasis form lari yang benar):**
 - **Kaki stance pakai IK analitik 2 tulang.** Titik tumpu (tumit, lalu sendi jari saat tumit naik) dikunci di tanah dan bergerak mundur tepat sebesar kecepatan clip, jadi di Unity kaki tidak selip. Telapak berguling tumit → rata → jari (jari tetap rata saat tumit naik).
 - **Kaki ayun** memakai kunci sudut dari literatur: heel recovery (lutut menekuk maks) lalu knee drive (paha ke depan), kemudian lutut membuka dan kaki ditarik ke bawah badan sebelum mendarat.
-- **Tinggi pinggul**: terendah di tengah stance (redaman lutut), tertinggi di tengah fase melayang. Osilasi vertikal: Jog 6,7 cm, Run 8 cm, Sprint 6,4 cm, Walk 4,2 cm (pendulum terbalik).
+- **Tinggi pinggul**: terendah di tengah stance (redaman lutut), tertinggi di tengah fase melayang. Osilasi vertikal: SlowJog 6,4 cm, Jog 6,7 cm, Run 8 cm, Sprint 6,4 cm, Walk 4,2 cm (pendulum terbalik).
 - **Badan**: condong ke depan dari pergelangan kaki (5–10°), punggung lurus, kepala tetap memandang lurus. Panggul berputar mengikuti kaki ayun, dada berlawanan.
 - **Lengan**: berayun dari bahu, berlawanan dengan kaki. Siku ±90°, lebih menekuk saat di depan (tangan ke dada) dan terbuka di belakang (tangan lewat pinggang). Ayunan depan-belakang tanpa menyilang garis tengah, kepalan longgar.
 
@@ -97,6 +97,7 @@ Sumber: [Physio-pedia: Running Biomechanics](https://www.physio-pedia.com/Runnin
 |---|---|---|---|---|
 | Idle | 72 | 2,40 s | – | 0 m/s |
 | Walk | 32 | 1,07 s | 112 spm | 1,4 m/s |
+| SlowJog | 22 | 0,73 s | 160 spm | 1,8 m/s (9:16/km) |
 | Jog | 22 | 0,73 s | 164 spm | 2,78 m/s (6:00/km) |
 | Run | 20 | 0,67 s | 176 spm | 4,0 m/s (4:10/km) |
 | Sprint | 18 | 0,60 s | 196 spm | 6,5 m/s (2:34/km) |
@@ -107,7 +108,7 @@ Sumber: [Physio-pedia: Running Biomechanics](https://www.physio-pedia.com/Runnin
 
 - Model: `Assets/_Project/Art/Models/Runner/SK_Runner.fbx` (Humanoid, 5 clip loop, material URP Lit otomatis, tekstur di `textures/`).
 - Animator: `Assets/_Project/Animator/AC_Runner.controller`, satu state `Locomotion` berisi blend tree 1D dengan parameter:
-  - `Speed` (m/s): memilih campuran Idle → Walk → Jog → Run → Sprint.
+  - `Speed` (m/s): memilih campuran Idle@0 → Walk@1,4 → Walk@1,6 → SlowJog@1,8 → Jog@2,78 → Run@4 → Sprint@6,5. Walk dipasang dua kali supaya campuran jalan + lari (yang terlihat kaku) hanya di 1,6–1,8 m/s, mirip transisi jalan→lari manusia (±2 m/s). Pace 7:30–9:15/km memakai campuran SlowJog–Jog (sama-sama lari).
   - `AnimSpeed`: pengali kecepatan putar. Untuk cadence tertentu: `AnimSpeed = cadence_target / cadence_dasar` (cadence dasar diinterpolasi dari tabel di atas).
 - Prefab: `Assets/_Project/Prefabs/Runner.prefab` (Animator terpasang, root motion mati).
 
