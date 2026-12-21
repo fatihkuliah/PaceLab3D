@@ -1,6 +1,6 @@
 # PaceLab 3D: Running Track Simulator
 
-Final Project **Permodelan 3D**. Aplikasi interaktif 3D (Unity) untuk simulasi latihan lari di lintasan atletik 400 m: visualisasi gaya lari (pace / cadence / panjang langkah), pace simulator, interval training, dan race strategy melawan AI.
+Final Project **Permodelan 3D**. Aplikasi interaktif 3D (Unity) untuk simulasi latihan lari di lintasan atletik 400 m: visualisasi gaya lari (pace / cadence / panjang langkah), pace simulator, training mode (13 metode latihan bersumber), dan race strategy melawan AI, lengkap dengan data ala jam lari (HR, zona, laktat, VO2, kalori, TRIMP, running dynamics).
 
 Rencana lengkap: [Notes/PLAN.md](Notes/PLAN.md)
 
@@ -12,10 +12,11 @@ Buka scene `Assets/_Project/Scenes/TrackScene.unity`, lalu tekan Play. Scene bis
 |---|---|
 | Form Visualizer | Atur pace / cadence / langkah (2 diatur, 1 dihitung, atau Auto dari tabel), feedback gaya lari, pembanding di lane 2, slow-motion 0,25–1× |
 | Pace Simulator | 400 m – 5 km dengan pace tetap (start melayang), split per 400 m, waktu dibandingkan dengan rumus |
-| Interval Training | Preset 8×200, 6×400, 5×1000, 4×800 atau custom; fase work/recovery, cone penanda, tabel waktu per rep |
+| Training Mode | 13 metode (Easy, Recovery, Long, Strides, Repetition, Tempo, Cruise, Interval VO2max, Billat 30-30, Yasso, Pyramid, Fartlek, Progression) dengan penjelasan, cara benar, kesalahan umum, dan sumber; pace dari profil (VDOT Daniels); hasil per rep + HR rata-rata |
+| Profil Pelari | Umur, berat, HR istirahat, PR 5K → VDOT, HRmax, zona HR, pace E/M/T/I/R, prediksi lomba. Detail rumus & sumber: [Notes/TRAINING.md](Notes/TRAINING.md) |
 | Race Strategy vs AI | 1600/3000/5000 m melawan 1–3 AI (FSM Pacing/Drafting/Overtake/Kick/Fatigued) dengan model stamina |
 
-Kontrol: **C** ganti kamera (ikut, samping, depan, orbit drag mouse, overview), **Esc** pause, saat race **↑/↓** pace ±5 s/km dan **Spasi** sprint akhir. Tombol 1–10× mempercepat waktu (Pace Simulator/Interval).
+Kontrol: bar kamera di bawah layar atau **C** (belakang, samping, depan, orbit, mata pelari, drone, atas, siaran TV, stadion), **Esc** pause, saat race **↑/↓** pace ±5 s/km dan **Spasi** sprint akhir. Tombol 1–20× mempercepat waktu (Pace Simulator/Training).
 
 Sudah dicek: 400 m @ 4:00/km = 96,000 s (Pace Simulator); rep 400 m dari diam = 97,2 s (96 s + akselerasi); race 1600 m 4 pelari selesai dengan selisih ±7 s; build Linux jalan tanpa exception.
 

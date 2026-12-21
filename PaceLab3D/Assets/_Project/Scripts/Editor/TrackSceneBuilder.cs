@@ -134,6 +134,8 @@ public static class TrackSceneBuilder
     public static void Build()
     {
         PaceMath.SelfTest();
+        RunnerProfile.SelfTest();
+        TrainingLibrary.SelfTest();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         var env = new GameObject("Environment").transform;

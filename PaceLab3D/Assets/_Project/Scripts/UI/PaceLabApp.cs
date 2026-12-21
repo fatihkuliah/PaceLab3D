@@ -5,11 +5,11 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-/// Pengendali aplikasi: menu, 4 mode (Form Visualizer, Pace Simulator, Interval, Race Strategy), HUD, pause, hasil.
-/// UI dibangun lewat kode (UI Toolkit) dengan gaya dari PaceLab.uss.
+/// Pengendali aplikasi: menu, profil pelari, 4 mode (Form Visualizer, Pace Simulator, Training, Race), HUD + data jam
+/// lari, pilihan kamera, pause, hasil. UI dibangun lewat kode (UI Toolkit) dengan gaya dari PaceLab.uss.
 public class PaceLabApp : MonoBehaviour
 {
-    public enum Mode { None, Form, PaceSim, Interval, Race }
+    public enum Mode { None, Form, PaceSim, Training, Race }
 
     [Header("Referensi (diisi TrackSceneBuilder)")]
     public GameObject runnerPrefab;
@@ -27,13 +27,11 @@ public class PaceLabApp : MonoBehaviour
     static readonly string[] Strategies = { "Even split", "Negative split", "Fast start", "Sit & kick" };
 
     // pengaturan (bertahan selama sesi)
-    float simPace = 300f, workPace = 240f, recPace = 420f, racePace = 270f;
+    float simPace = 300f, racePace = 270f;
     float formPace = 300f, formCadence = 172f, formStride = 1.16f, comparePace = 420f;
-    int simDist = 0, reps = 6, workDist = 1, recDist = 1, raceDist = 0, raceStrategy = 0, aiCount = 3, formLock = 0;
-    bool formAuto = true, formCompare;
+    int simDist = 0, raceDist = 0, raceStrategy = 0, aiCount = 3, formLock = 0, trainMethod = 0, trainVariant = 0;
+    bool formAuto = true, formCompare, warmup;
     float timeScale = 1f;
-    static readonly float[] WorkDistances = { 200f, 400f, 800f, 1000f };
-    static readonly float[] RecDistances = { 100f, 200f, 400f };
 
     Mode mode;
     bool paused;
@@ -41,14 +39,19 @@ public class PaceLabApp : MonoBehaviour
     readonly List<WorkoutRunner> runners = new();
     readonly List<GameObject> spawned = new();
     WorkoutRunner player;
+    Physiology physio;
+    TrainingMethod Method => TrainingLibrary.All[trainMethod];
 
-    VisualElement root, hud, hudRight, progressFill, staminaFill, staminaRow;
-    Label hudPhase, hudMain, hudSub, hudBoard, hint, formData, formFeedback;
+    VisualElement root, hud, progressFill, staminaFill, lacFill;
+    Label hudPhase, hudMain, hudSub, hudBoard, hint, formData, formFeedback, watchHr, watchZone, watchBody;
     Slider sPace, sCad, sStride;
+    readonly List<VisualElement> zoneCells = new();
+    readonly List<Button> camButtons = new();
 
     // ---------------------------------------------------------------- siklus hidup
     void OnEnable()
     {
+        RunnerProfile.Load();
         root = document.rootVisualElement;
         root.styleSheets.Add(styleSheet);
         root.AddToClassList("root");
@@ -60,7 +63,7 @@ public class PaceLabApp : MonoBehaviour
         var kb = Keyboard.current;
         if (kb != null)
         {
-            if (kb.escapeKey.wasPressedThisFrame && (mode is Mode.PaceSim or Mode.Interval or Mode.Race) && player) TogglePause();
+            if (kb.escapeKey.wasPressedThisFrame && (mode is Mode.PaceSim or Mode.Training or Mode.Race) && player) TogglePause();
             if (kb.cKey.wasPressedThisFrame && mode != Mode.None && !paused) cameraRig.Cycle();
             if (mode == Mode.Race && player && player.running && !paused)
             {
@@ -71,18 +74,19 @@ public class PaceLabApp : MonoBehaviour
         }
         if (mode == Mode.Race)
             foreach (var r in runners) if (r.running) AIRunner.Traffic(r.Motor, 60f);
+        for (int i = 0; i < camButtons.Count; i++) camButtons[i].EnableInClassList("on", (int)cameraRig.mode == i);
         UpdateHud();
-        if (scoreboardText) scoreboardText.text = player && mode is Mode.PaceSim or Mode.Interval or Mode.Race
+        if (scoreboardText) scoreboardText.text = player && mode is Mode.PaceSim or Mode.Training or Mode.Race
             ? PaceMath.FormatTime(player.finished ? player.FinishTime : player.elapsed) : "PACELAB 3D";
     }
 
     // ---------------------------------------------------------------- UI helper
-    VisualElement Card(string extraClass)
+    VisualElement Card(string extraClass, VisualElement parent = null)
     {
         var c = new VisualElement();
         c.AddToClassList("card");
         if (extraClass != null) c.AddToClassList(extraClass);
-        root.Add(c);
+        (parent ?? root).Add(c);
         return c;
     }
 
@@ -129,7 +133,7 @@ public class PaceLabApp : MonoBehaviour
         var row = new VisualElement();
         row.AddToClassList("row");
         L(row, name, "row-label");
-        var d = new DropdownField(choices.ToList(), index);
+        var d = new DropdownField(choices.ToList(), Mathf.Clamp(index, 0, choices.Length - 1));
         d.AddToClassList("row-slider");
         d.RegisterValueChangedCallback(_ => onChange(d.index));
         row.Add(d);
@@ -138,12 +142,12 @@ public class PaceLabApp : MonoBehaviour
     }
 
     static string Pace(float v) => PaceMath.FormatPace(v) + " /km";
-    static string Meters(float v) => $"{v:0} m";
+    static string Meters(float v) => v >= 1000f ? $"{v / 1000f:0.##} km" : $"{v:0} m";
 
-    VisualElement ButtonRow(VisualElement parent)
+    static VisualElement ButtonRow(VisualElement parent, string cls = "btn-row")
     {
         var r = new VisualElement();
-        r.AddToClassList("btn-row");
+        r.AddToClassList(cls);
         parent.Add(r);
         return r;
     }
@@ -153,10 +157,24 @@ public class PaceLabApp : MonoBehaviour
         root.Clear();
         hud = null;
         formData = null;
+        watchHr = null;
+        zoneCells.Clear();
+        camButtons.Clear();
+    }
+
+    /// Baris tombol sudut pandang kamera.
+    void CamBar(VisualElement parent, string cls)
+    {
+        var bar = ButtonRow(parent, cls);
+        for (int i = 0; i < CameraRig.Selectable; i++)
+        {
+            var m = (CameraRig.Mode)i;
+            camButtons.Add(B(bar, CameraRig.ModeNames[i], () => cameraRig.mode = m, "cam"));
+        }
     }
 
     // ---------------------------------------------------------------- dunia
-    WorkoutRunner Spawn(int index, float s, float lateral, bool stamina, bool ai)
+    WorkoutRunner Spawn(int index, float s, float lateral, bool stamina, bool ai, bool physiology = false)
     {
         var go = Instantiate(runnerPrefab);
         go.name = "Runner_" + RunnerNames[index];
@@ -164,6 +182,7 @@ public class PaceLabApp : MonoBehaviour
         if (stamina) go.AddComponent<Stamina>();
         var w = go.AddComponent<WorkoutRunner>();
         if (ai) go.AddComponent<AIRunner>();
+        if (physiology) go.AddComponent<Physiology>();
         m.ResetTo(s, lateral);
         foreach (var r in go.GetComponentsInChildren<Renderer>())
         {
@@ -182,6 +201,7 @@ public class PaceLabApp : MonoBehaviour
         runners.Clear();
         AIRunner.Field.Clear();
         player = null;
+        physio = null;
         paused = false;
         SetTimeScale(1f);
     }
@@ -223,8 +243,9 @@ public class PaceLabApp : MonoBehaviour
         L(c, "Simulator latihan lari di lintasan atletik 400 m", "subtitle");
         B(c, "Form Visualizer", () => ShowSetup(Mode.Form));
         B(c, "Pace Simulator", () => ShowSetup(Mode.PaceSim));
-        B(c, "Interval Training", () => ShowSetup(Mode.Interval));
+        B(c, "Training Mode", () => ShowSetup(Mode.Training));
         B(c, "Race Strategy vs AI", () => ShowSetup(Mode.Race));
+        B(c, "Profil Pelari & Zona", ShowProfile, "secondary");
         B(c, "Keluar", () =>
         {
 #if UNITY_EDITOR
@@ -233,7 +254,45 @@ public class PaceLabApp : MonoBehaviour
             Application.Quit();
 #endif
         }, "secondary");
+        L(c, $"VDOT {RunnerProfile.VDOT:0.0} · HRmax {RunnerProfile.HRmax:0} bpm · ubah di Profil", "credits");
         L(c, "Final Project Permodelan 3D · Unity 6 + Blender", "credits");
+    }
+
+    // ---------------------------------------------------------------- profil
+    void ShowProfile()
+    {
+        ClearUI();
+        var c = Card("profile");
+        L(c, "Profil Pelari", "h1");
+        L(c, "Dipakai untuk menghitung pace latihan (VDOT Daniels), HRmax, zona detak jantung, laktat, dan kalori. Ubah sesuai data dirimu.", "note");
+        Label info = null;
+        void Refresh()
+        {
+            RunnerProfile.Save();
+            var p = new System.Text.StringBuilder();
+            p.Append($"VDOT (Daniels): {RunnerProfile.VDOT:0.0}   ·   HRmax (Tanaka): {RunnerProfile.HRmax:0} bpm   ·   HR istirahat {RunnerProfile.RestHR:0}\n\n");
+            p.Append("PACE LATIHAN (Daniels)\n");
+            p.Append($"Recovery  {PaceMath.FormatPace(RunnerProfile.Recovery)}/km   ·   E (easy)  {PaceMath.FormatPace(RunnerProfile.Easy)}/km\n");
+            p.Append($"M (maraton) {PaceMath.FormatPace(RunnerProfile.Marathon)}/km   ·   T (threshold) {PaceMath.FormatPace(RunnerProfile.Threshold)}/km\n");
+            p.Append($"I (interval) {PaceMath.FormatPace(RunnerProfile.Interval)}/km   ·   R (repetisi) {PaceMath.FormatPace(RunnerProfile.Repetition)}/km\n\n");
+            p.Append("PREDIKSI LOMBA (VDOT)\n");
+            p.Append($"1 mil {PaceMath.FormatTime(Daniels.RaceTime(1609.34f, RunnerProfile.VDOT))}   ·   10K {PaceMath.FormatTime(Daniels.RaceTime(10000f, RunnerProfile.VDOT))}   ·   "
+                     + $"HM {PaceMath.FormatTime(Daniels.RaceTime(21097.5f, RunnerProfile.VDOT))}   ·   Maraton {PaceMath.FormatTime(Daniels.RaceTime(42195f, RunnerProfile.VDOT))}\n\n");
+            p.Append("ZONA DETAK JANTUNG (%HRmax)\n");
+            for (int z = 1; z <= 5; z++) p.Append($"{Physiology.ZoneNames[z],-18} {RunnerProfile.ZoneRange(z)}\n");
+            p.Append($"\nPerkiraan HR di ambang laktat (pace T): ±{RunnerProfile.HRAtPace(RunnerProfile.Threshold):0} bpm");
+            info.text = p.ToString();
+        }
+        S(c, "Umur", 14f, 70f, RunnerProfile.Age, v => $"{v:0} th", v => { RunnerProfile.Age = Mathf.RoundToInt(v); Refresh(); });
+        S(c, "Berat badan", 40f, 110f, RunnerProfile.Weight, v => $"{v:0} kg", v => { RunnerProfile.Weight = Mathf.Round(v); Refresh(); });
+        S(c, "HR istirahat", 40f, 90f, RunnerProfile.RestHR, v => $"{v:0} bpm", v => { RunnerProfile.RestHR = Mathf.Round(v); Refresh(); });
+        S(c, "Waktu 5K terbaik", 900f, 2700f, RunnerProfile.FiveK, PaceMath.FormatPace,
+          v => { RunnerProfile.FiveK = Mathf.Round(v / 5f) * 5f; Refresh(); });
+        info = L(c, "", "data");
+        info.AddToClassList("mono");
+        L(c, "Sumber: Daniels & Gilbert (1979) / Daniels' Running Formula; Tanaka et al. (2001) JACC; zona 5 tingkat %HRmax (manual Garmin). Detail di Notes/TRAINING.md.", "credits");
+        B(c, "Kembali", ShowMenu, "secondary");
+        Refresh();
     }
 
     // ---------------------------------------------------------------- setup per mode
@@ -242,41 +301,19 @@ public class PaceLabApp : MonoBehaviour
         ClearUI();
         mode = m;
         if (m == Mode.Form) { ShowForm(); return; }
+        if (m == Mode.Training) { ShowTraining(); return; }
         var c = Card("setup");
         switch (m)
         {
             case Mode.PaceSim:
                 L(c, "Pace Simulator", "h1");
-                L(c, "Pelari berlari dengan pace tetap. Start melayang: langsung di pace target, jadi waktunya bisa dicek dengan rumus.", "note");
+                L(c, "Pelari berlari dengan pace tetap. Start melayang (langsung di pace target), jadi waktunya bisa dicek dengan rumus. Data HR, laktat, dan lainnya disimulasikan dari profilmu.", "note");
                 S(c, "Pace", 150f, 540f, simPace, Pace, v => simPace = Mathf.Round(v));
                 D(c, "Jarak", SimDistances.Select(d => Meters(d)).ToArray(), simDist, i => simDist = i);
                 break;
-            case Mode.Interval:
-                L(c, "Interval Training", "h1");
-                L(c, "Contoh: 6 × 400 m @ 4:00/km, recovery 200 m jog @ 7:00/km. Cone menandai titik ganti fase.", "note");
-                Slider sReps = null, sWork = null, sRec = null;
-                DropdownField dWork = null, dRec = null;
-                D(c, "Preset", new[] { "Custom", "8 × 200 m", "6 × 400 m", "5 × 1000 m", "4 × 800 m" }, 0, i =>
-                {
-                    if (i == 0) return;
-                    (reps, workDist, workPace, recDist) = i switch
-                    {
-                        1 => (8, 0, 225f, 1), 2 => (6, 1, 240f, 1), 3 => (5, 3, 265f, 2), _ => (4, 2, 250f, 2)
-                    };
-                    SetSlider(sReps, reps, v => $"{v:0}×");
-                    SetSlider(sWork, workPace, Pace);
-                    dWork.index = workDist;
-                    dRec.index = recDist;
-                });
-                sReps = S(c, "Repetisi", 1f, 12f, reps, v => $"{v:0}×", v => reps = Mathf.RoundToInt(v));
-                dWork = D(c, "Jarak kerja", WorkDistances.Select(d => Meters(d)).ToArray(), workDist, i => workDist = i);
-                sWork = S(c, "Pace kerja", 150f, 420f, workPace, Pace, v => workPace = Mathf.Round(v));
-                dRec = D(c, "Jarak recovery", RecDistances.Select(d => Meters(d)).ToArray(), recDist, i => recDist = i);
-                sRec = S(c, "Pace recovery", 300f, 900f, recPace, Pace, v => recPace = Mathf.Round(v));
-                break;
             case Mode.Race:
                 L(c, "Race Strategy vs AI", "h1");
-                L(c, "Atur strategi pace. Lari di atas ambang menguras stamina; kalau habis, pace turun paksa. Saat lomba: ↑/↓ ubah pace ±5 s/km, Spasi = sprint akhir.", "note");
+                L(c, "Atur strategi pace. Lari di atas ambang menguras stamina, dan kalau habis pace turun paksa. Saat lomba: ↑/↓ ubah pace ±5 s/km, Spasi = sprint akhir.", "note");
                 D(c, "Jarak", RaceDistances.Select(d => Meters(d)).ToArray(), raceDist, i => raceDist = i);
                 D(c, "Strategi", Strategies.Take(3).ToArray(), raceStrategy, i => raceStrategy = i);
                 S(c, "Target pace", 180f, 420f, racePace, Pace, v => racePace = Mathf.Round(v));
@@ -286,6 +323,71 @@ public class PaceLabApp : MonoBehaviour
         var row = ButtonRow(c);
         B(row, "Kembali", ShowMenu, "secondary");
         B(row, "Mulai", StartRun, "primary");
+    }
+
+    // ---------------------------------------------------------------- Training Mode
+    void ShowTraining()
+    {
+        ClearUI();
+        mode = Mode.Training;
+        var list = Card("training-list");
+        L(list, "Training Mode", "h1");
+        L(list, "Pilih metode latihan. Pace dihitung dari profilmu.", "note");
+        var sv = new ScrollView(ScrollViewMode.Vertical);
+        sv.AddToClassList("scroll");
+        list.Add(sv);
+        string cat = null;
+        for (int i = 0; i < TrainingLibrary.All.Length; i++)
+        {
+            var m = TrainingLibrary.All[i];
+            if (m.category != cat) L(sv, (cat = m.category).ToUpper(), "cat");
+            int idx = i;
+            var b = B(sv, m.name, () => { trainMethod = idx; trainVariant = 0; ShowTraining(); }, "list-btn");
+            b.EnableInClassList("selected", i == trainMethod);
+        }
+        B(list, "Kembali ke menu", ShowMenu, "secondary");
+
+        var m0 = Method;
+        var d = Card("training-detail");
+        L(d, m0.name, "h1");
+        L(d, m0.summary, "subtitle");
+        var body = new ScrollView(ScrollViewMode.Vertical);
+        body.AddToClassList("scroll");
+        d.Add(body);
+        void Sec(string title, string text)
+        {
+            L(body, title, "sec-title");
+            L(body, text, "body");
+        }
+        Sec("Apa itu", m0.what);
+        Sec("Cara kerja & fungsi", m0.why);
+        Sec("Cara melakukan yang benar", m0.how);
+        Sec("Kesalahan umum", m0.mistakes);
+        float kp = m0.keyPace();
+        Sec("Intensitas untukmu", $"{m0.intensity}\nPace utama: {PaceMath.FormatPace(kp)}/km  ·  perkiraan HR steady ±{RunnerProfile.HRAtPace(kp):0} bpm "
+            + $"({Physiology.ZoneNames[RunnerProfile.Zone(RunnerProfile.HRAtPace(kp))]})  ·  laktat ±{Physiology.LactateSteady(Physiology.VO2Demand(1000f / kp) / RunnerProfile.VDOT):0.0} mmol/L");
+        L(body, "Sumber", "sec-title");
+        foreach (var (title, url) in m0.sources)
+            B(body, "↗ " + title, () => Application.OpenURL(url), "src-btn");
+
+        var bottom = new VisualElement();
+        bottom.AddToClassList("detail-bottom");
+        d.Add(bottom);
+        var segInfo = L(bottom, "", "note");
+        void Preview()
+        {
+            var segs = m0.variants[trainVariant].build();
+            if (warmup) segs = TrainingLibrary.WithWarmup(segs);
+            float dist = segs.Sum(s => s.distance), time = segs.Sum(s => s.distance / 1000f * s.pace);
+            segInfo.text = $"Total {Meters(dist)} · ±{PaceMath.FormatTime(time)} · {segs.Count(s => s.isWork)} bagian kerja";
+        }
+        D(bottom, "Sesi", m0.variants.Select(v => v.name).ToArray(), trainVariant, i => { trainVariant = i; Preview(); });
+        var wu = new Toggle("Tambah pemanasan 1,6 km + pendinginan 800 m (pace E)") { value = warmup };
+        wu.AddToClassList("toggle");
+        wu.RegisterValueChangedCallback(e => { warmup = e.newValue; Preview(); });
+        bottom.Add(wu);
+        B(bottom, "Mulai latihan", StartRun, "primary");
+        Preview();
     }
 
     // ---------------------------------------------------------------- Form Visualizer
@@ -330,14 +432,9 @@ public class PaceLabApp : MonoBehaviour
 
         L(c, "Slow-motion", "label");
         var slow = ButtonRow(c);
-        foreach (var t in new[] { 0.25f, 0.5f, 1f }) B(slow, $"{t}×", () => SetTimeScale(t), "small");
-        L(c, "Kamera (atau tekan C)", "label");
-        var cams = ButtonRow(c);
-        B(cams, "Samping", () => cameraRig.mode = CameraRig.Mode.Side, "small");
-        B(cams, "Depan", () => cameraRig.mode = CameraRig.Mode.Front, "small");
-        B(cams, "Belakang", () => cameraRig.mode = CameraRig.Mode.Follow, "small");
-        B(cams, "Orbit", () => cameraRig.mode = CameraRig.Mode.Orbit, "small");
+        foreach (var t in new[] { 0.1f, 0.25f, 0.5f, 1f }) B(slow, $"{t}×", () => SetTimeScale(t), "small");
         B(c, "Kembali ke menu", ShowMenu, "secondary");
+        CamBar(root, "cam-bar");
         ApplyForm();
     }
 
@@ -382,6 +479,7 @@ public class PaceLabApp : MonoBehaviour
             c.speed = c.targetSpeed = PaceMath.SpeedFromPace(comparePace);
         }
         formData.text = $"Kecepatan  {v * 3.6f:0.0} km/j  ({v:0.00} m/s)\nCadence  {formCadence:0} spm   ·   Langkah  {formStride:0.00} m"
+                        + $"\nPerkiraan HR steady ±{RunnerProfile.HRAtPace(formPace):0} bpm · laktat ±{Physiology.LactateSteady(Physiology.VO2Demand(v) / RunnerProfile.VDOT):0.0} mmol/L"
                         + (runners.Count > 1 ? $"\nPembanding: {PaceMath.FormatPace(comparePace)}/km, {PaceMath.DefaultCadence(comparePace):0} spm, "
                                                + $"{PaceMath.DefaultStride(PaceMath.SpeedFromPace(comparePace)):0.00} m" : "");
         formFeedback.text = PaceMath.Feedback(formCadence, formStride, v, out bool ok);
@@ -399,25 +497,25 @@ public class PaceLabApp : MonoBehaviour
             case Mode.PaceSim:
             {
                 float d = SimDistances[simDist];
-                player = Spawn(0, TrackPath.StartFor(d), 0f, false, false);
+                player = Spawn(0, TrackPath.StartFor(d), 0f, false, false, true);
                 player.Begin(new[] { new WorkoutSegment("Total", d, simPace, true) }, true);
                 break;
             }
-            case Mode.Interval:
+            case Mode.Training:
             {
-                var segs = new List<WorkoutSegment>();
-                for (int i = 1; i <= reps; i++)
-                {
-                    segs.Add(new WorkoutSegment($"Rep {i}", WorkDistances[workDist], workPace, true));
-                    if (i < reps) segs.Add(new WorkoutSegment($"Recovery {i}", RecDistances[recDist], recPace, false));
-                }
-                player = Spawn(0, 0f, 0f, false, false);
-                player.Motor.acceleration = 1.5f;
+                var segs = Method.variants[trainVariant].build();
+                if (warmup) segs = TrainingLibrary.WithWarmup(segs);
+                player = Spawn(0, 0f, 0f, false, false, true);
+                player.Motor.acceleration = 2.0f;
                 player.Begin(segs, false);
                 float acc = 0f;
                 var marks = new List<float>();
-                foreach (var s in segs) { if (s.isWork) { marks.Add(acc); marks.Add(acc + s.distance); } acc += s.distance; }
-                PlaceCones(marks);
+                foreach (var s in segs)
+                {
+                    if (s.isWork && s.distance <= 2000f) { marks.Add(acc); marks.Add(acc + s.distance); }
+                    acc += s.distance;
+                }
+                if (marks.Count <= 40) PlaceCones(marks);
                 break;
             }
             case Mode.Race:
@@ -429,7 +527,7 @@ public class PaceLabApp : MonoBehaviour
                     bool ai = i > 0;
                     int strat = ai ? (raceStrategy + i) % Strategies.Length : raceStrategy;
                     float pace = ai ? racePace + (float)(rnd.NextDouble() * 12.0 - 5.0) : racePace;
-                    var w = Spawn(i, start, TrackPath.LaneOffset(i + 1), true, ai);
+                    var w = Spawn(i, start, TrackPath.LaneOffset(i + 1), true, ai, !ai);
                     w.Motor.acceleration = 2.0f;
                     w.Stamina.Configure(PaceMath.SpeedFromPace(pace), d / PaceMath.SpeedFromPace(pace),
                                         ai ? 0.98f + (float)rnd.NextDouble() * 0.05f : 1f);
@@ -447,6 +545,7 @@ public class PaceLabApp : MonoBehaviour
                 break;
             }
         }
+        physio = player.GetComponent<Physiology>();
         cameraRig.target = player.transform;
         cameraRig.mode = CameraRig.Mode.Follow;
         cameraRig.Snap();
@@ -487,38 +586,97 @@ public class PaceLabApp : MonoBehaviour
         progressFill.AddToClassList("bar-fill");
         bar.Add(progressFill);
         hud.Add(bar);
-        staminaRow = new VisualElement();
-        L(staminaRow, "Stamina", "label");
-        var sbar = new VisualElement();
-        sbar.AddToClassList("bar");
-        staminaFill = new VisualElement();
-        staminaFill.AddToClassList("bar-fill");
-        staminaFill.AddToClassList("stamina");
-        sbar.Add(staminaFill);
-        staminaRow.Add(sbar);
-        hud.Add(staminaRow);
-        staminaRow.style.display = mode == Mode.Race ? DisplayStyle.Flex : DisplayStyle.None;
-        if (mode != Mode.Race)
+        if (mode == Mode.Race)
+        {
+            L(hud, "Stamina", "label");
+            var sbar = new VisualElement();
+            sbar.AddToClassList("bar");
+            staminaFill = new VisualElement();
+            staminaFill.AddToClassList("bar-fill");
+            staminaFill.AddToClassList("stamina");
+            sbar.Add(staminaFill);
+            hud.Add(sbar);
+            hudBoard = L(Card("hud-right"), "", "hud-text");
+        }
+        else
         {
             L(hud, "Kecepatan waktu", "label");
             var ts = ButtonRow(hud);
-            foreach (var t in new[] { 1f, 2f, 4f, 10f }) B(ts, $"{t}×", () => SetTimeScale(t), "small");
+            foreach (var t in new[] { 1f, 2f, 5f, 10f, 20f }) B(ts, $"{t}×", () => SetTimeScale(t), "small");
         }
-        hudRight = Card("hud-right");
-        hudBoard = L(hudRight, "", "hud-text");
-        hudRight.style.display = mode == Mode.Race ? DisplayStyle.Flex : DisplayStyle.None;
+        BuildWatch();
+        CamBar(root, "cam-bar");
         hint = L(root, "", "hint");
+    }
+
+    /// Panel data ala jam lari (HR, zona, laktat, VO2, kalori, beban, running dynamics).
+    void BuildWatch()
+    {
+        if (!physio) return;
+        var w = Card(mode == Mode.Race ? "watch-race" : "watch");
+        w.AddToClassList("watch-card");
+        var top = ButtonRow(w, "watch-top");
+        watchHr = L(top, "", "watch-hr");
+        watchZone = L(top, "", "watch-zone");
+        var zr = ButtonRow(w, "zone-row");
+        for (int z = 1; z <= 5; z++)
+        {
+            var cell = new VisualElement();
+            cell.AddToClassList("zone");
+            cell.AddToClassList("z" + z);
+            zr.Add(cell);
+            zoneCells.Add(cell);
+        }
+        L(w, "Laktat darah (mmol/L) · garis: LT1 2 / LT2 4", "label");
+        var lb = new VisualElement();
+        lb.AddToClassList("bar");
+        lb.AddToClassList("lac-bar");
+        lacFill = new VisualElement();
+        lacFill.AddToClassList("bar-fill");
+        lacFill.AddToClassList("lac");
+        lb.Add(lacFill);
+        foreach (var mark in new[] { 2f, 4f })
+        {
+            var tick = new VisualElement();
+            tick.AddToClassList("lac-tick");
+            tick.style.left = Length.Percent(mark / 10f * 100f);
+            lb.Add(tick);
+        }
+        w.Add(lb);
+        watchBody = L(w, "", "watch-body");
+    }
+
+    void UpdateWatch()
+    {
+        if (watchHr == null || !physio) return;
+        var m = player.Motor;
+        int z = physio.Zone;
+        watchHr.text = $"♥ {physio.hr:0}";
+        watchZone.text = $"{Physiology.ZoneNames[z]}\n{physio.hr / RunnerProfile.HRmax * 100f:0}% HRmax";
+        for (int i = 0; i < zoneCells.Count; i++) zoneCells[i].EnableInClassList("on", z == i + 1);
+        lacFill.style.width = Length.Percent(Mathf.Clamp01(physio.lactate / 10f) * 100f);
+        lacFill.EnableInClassList("high", physio.lactate >= 4f);
+        watchBody.text =
+            $"Laktat {physio.lactate:0.0} mmol/L · {physio.LactateStatus}\n" +
+            $"VO2 {physio.vo2:0.0} ml/kg/mnt ({physio.VO2Fraction * 100f:0}% VO2max)\n" +
+            $"Kalori {physio.kcal:0} kkal · Beban (TRIMP) {physio.trimp:0}\n" +
+            $"Cadence {m.Cadence:0} spm · Langkah {m.Stride:0.00} m\n" +
+            (physio.Running
+                ? $"GCT {physio.GroundContactMs:0} ms · VO {physio.VerticalOscCm:0.0} cm · VR {physio.VerticalRatio:0.0}%"
+                : "GCT / VO / VR: — (jalan / berhenti)");
     }
 
     void UpdateHud()
     {
         if (hud == null || !player) return;
+        UpdateWatch();
         var m = player.Motor;
         float t = player.finished ? player.FinishTime : player.elapsed;
         string lap = $"Putaran {Mathf.Min(Mathf.FloorToInt(m.distance / TrackPath.LapLength) + 1, Mathf.CeilToInt(player.TotalDistance / TrackPath.LapLength))}";
         string last = player.lapTimes.Count > 0
             ? $"   ·   Split terakhir {PaceMath.FormatTime(player.lapTimes[^1] - (player.lapTimes.Count > 1 ? player.lapTimes[^2] : 0f))}" : "";
-        hint.text = $"Kamera: {CameraRig.ModeNames[(int)cameraRig.mode]}  [C]   ·   Pause [Esc]" + (mode == Mode.Race ? "   ·   Pace [↑/↓]   ·   Sprint [Spasi]" : "");
+        hint.text = "Kamera: klik tombol atau [C]   ·   Pause [Esc]" + (mode == Mode.Race ? "   ·   Pace [↑/↓]   ·   Sprint [Spasi]" : "")
+                    + (cameraRig.mode == CameraRig.Mode.Orbit ? "   ·   Orbit: drag klik kanan, scroll zoom" : "");
 
         switch (mode)
         {
@@ -529,17 +687,21 @@ public class PaceLabApp : MonoBehaviour
                               + $"Target finish {PaceMath.FormatTime(player.TotalDistance / PaceMath.SpeedFromPace(simPace))}";
                 progressFill.style.width = Length.Percent(100f * Mathf.Clamp01(m.distance / player.TotalDistance));
                 break;
-            case Mode.Interval:
+            case Mode.Training:
             {
                 var seg = player.Current;
-                int rep = player.segments.Take(player.index + 1).Count(s => s.isWork);
+                int works = player.segments.Count(s => s.isWork);
+                int done = player.segments.Take(player.index + 1).Count(s => s.isWork);
                 float segDone = Mathf.Clamp(m.distance - player.SegmentStart, 0f, seg.distance);
-                hudPhase.text = player.finished ? "SELESAI" : seg.isWork ? $"WORK · Rep {rep}/{reps}" : $"RECOVERY · setelah rep {rep}";
+                hudPhase.text = player.finished ? $"{Method.name.ToUpper()} · SELESAI"
+                    : $"{Method.name.ToUpper()} · " + (seg.isWork ? $"KERJA {done}/{works}" : "PEMULIHAN");
                 hudPhase.EnableInClassList("work", seg.isWork && !player.finished);
                 hudPhase.EnableInClassList("recovery", !seg.isWork && !player.finished);
-                hudMain.text = player.finished ? PaceMath.FormatTime(t) : $"{seg.distance - segDone:0} m";
-                hudSub.text = $"Fase {PaceMath.FormatTime(player.SegmentElapsed)}   ·   target {PaceMath.FormatPace(seg.pace)}/km   ·   sekarang {Pace(m.Pace)}\n"
-                              + $"Total {PaceMath.FormatTime(t)}   ·   {m.distance:0} / {player.TotalDistance:0} m";
+                hudMain.text = player.finished ? PaceMath.FormatTime(t) : $"{Meters(seg.distance - segDone)}";
+                string next = player.index + 1 < player.segments.Count ? $"\nBerikutnya: {player.segments[player.index + 1].label}" : "";
+                hudSub.text = $"{seg.label}\nTarget {PaceMath.FormatPace(seg.pace)}/km · sekarang {Pace(m.Pace)} · fase {PaceMath.FormatTime(player.SegmentElapsed)}\n"
+                              + $"Target HR ±{RunnerProfile.HRAtPace(seg.pace):0} bpm\n"
+                              + $"Total {PaceMath.FormatTime(t)} · {m.distance:0} / {player.TotalDistance:0} m{next}";
                 progressFill.style.width = Length.Percent(100f * segDone / Mathf.Max(seg.distance, 1f));
                 break;
             }
@@ -579,8 +741,7 @@ public class PaceLabApp : MonoBehaviour
     {
         paused = !paused;
         Time.timeScale = paused ? 0f : timeScale;
-        var existing = root.Q(className: "pause");
-        existing?.RemoveFromHierarchy();
+        root.Q(className: "pause")?.RemoveFromHierarchy();
         if (!paused) return;
         var c = Card("pause");
         L(c, "Pause", "h1");
@@ -597,6 +758,9 @@ public class PaceLabApp : MonoBehaviour
         SetTimeScale(1f);
         var c = Card("results");
         L(c, "Hasil", "h1");
+        var sv = new ScrollView(ScrollViewMode.Vertical);
+        sv.AddToClassList("scroll");
+        c.Add(sv);
         var lines = new List<string>();
         switch (keepMode)
         {
@@ -608,19 +772,21 @@ public class PaceLabApp : MonoBehaviour
                 AddSplits(lines);
                 break;
             }
-            case Mode.Interval:
+            case Mode.Training:
             {
-                lines.Add($"{reps} × {WorkDistances[workDist]:0} m @ {PaceMath.FormatPace(workPace)}/km, recovery {RecDistances[recDist]:0} m");
+                lines.Add($"{Method.name} · {Method.variants[trainVariant].name}{(warmup ? " · + pemanasan/pendinginan" : "")}");
                 lines.Add("");
-                lines.Add("Rep    Waktu      Pace rata-rata");
-                for (int i = 0, rep = 0; i < player.segments.Count && i < player.segmentTimes.Count; i++)
+                lines.Add($"{"Bagian",-26} {"Waktu",-9} {"Pace",-7} {"Target",-7} HR rata2");
+                for (int i = 0; i < player.segments.Count && i < player.segmentTimes.Count; i++)
                 {
-                    if (!player.segments[i].isWork) continue;
+                    var s = player.segments[i];
+                    if (!s.isWork) continue;
                     float tt = player.segmentTimes[i];
-                    lines.Add($"{++rep,-6} {PaceMath.FormatTime(tt),-10} {PaceMath.FormatPace(tt / player.segments[i].distance * 1000f)}/km");
+                    lines.Add($"{Trunc(s.label, 26),-26} {PaceMath.FormatTime(tt),-9} {PaceMath.FormatPace(tt / s.distance * 1000f),-7} "
+                              + $"{PaceMath.FormatPace(s.pace),-7} {physio.SegmentAvgHR(i):0}");
                 }
                 lines.Add("");
-                lines.Add($"Total waktu {PaceMath.FormatTime(player.FinishTime)}  (rep pertama lebih lambat karena start dari diam)");
+                lines.Add($"Total {player.TotalDistance / 1000f:0.00} km dalam {PaceMath.FormatTime(player.FinishTime)}");
                 break;
             }
             case Mode.Race:
@@ -642,11 +808,30 @@ public class PaceLabApp : MonoBehaviour
                 break;
             }
         }
-        L(c, string.Join("\n", lines), "result-text");
+        AddPhysiology(lines);
+        L(sv, string.Join("\n", lines), "result-text");
         var row = ButtonRow(c);
         B(row, "Menu", ShowMenu, "secondary");
         B(row, "Atur ulang", () => ShowSetup(keepMode));
         B(row, "Ulangi", () => { mode = keepMode; StartRun(); }, "primary");
+    }
+
+    static string Trunc(string s, int n) => s.Length <= n ? s : s.Substring(0, n - 1) + "…";
+
+    void AddPhysiology(List<string> lines)
+    {
+        if (!physio) return;
+        var p = physio;
+        lines.Add("");
+        lines.Add("DATA JAM LARI (simulasi dari profil)");
+        lines.Add($"Detak jantung: rata-rata {p.AvgHR:0} · puncak {p.hrPeak:0} bpm (HRmax {RunnerProfile.HRmax:0})");
+        lines.Add($"Laktat puncak: {p.lactatePeak:0.0} mmol/L · akhir {p.lactate:0.0} mmol/L");
+        lines.Add($"Kalori: {p.kcal:0} kkal · Beban latihan (TRIMP Banister): {p.trimp:0}");
+        lines.Add($"Cadence rata-rata {p.AvgCadence:0} spm · GCT {p.AvgGct:0} ms · osilasi vertikal {p.AvgVo:0.0} cm");
+        float total = Mathf.Max(p.zoneTime.Sum(), 0.01f);
+        lines.Add("Waktu per zona HR:");
+        for (int z = 1; z <= 5; z++)
+            lines.Add($"  {Physiology.ZoneNames[z],-18} {PaceMath.FormatTime(p.zoneTime[z]),-9} {p.zoneTime[z] / total * 100f,3:0}%  {new string('█', Mathf.RoundToInt(p.zoneTime[z] / total * 30f))}");
     }
 
     void AddSplits(List<string> lines)

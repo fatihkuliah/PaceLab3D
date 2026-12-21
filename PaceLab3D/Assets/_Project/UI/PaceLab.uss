@@ -58,3 +58,46 @@
 
 .hint { position: absolute; bottom: 14px; left: 0; right: 0; -unity-text-align: middle-center; font-size: 13px; color: rgba(255, 255, 255, 0.75); }
 .result-text { font-size: 15px; white-space: pre; margin: 6px 0 10px 0; }
+
+/* ---- kamera */
+.cam-bar { position: absolute; bottom: 38px; left: 50%; translate: -50% 0; flex-direction: row;
+           background-color: rgba(14, 18, 24, 0.75); border-radius: 8px; padding: 4px; }
+.btn.cam { height: 30px; font-size: 13px; margin: 2px; padding: 0 10px; }
+.btn.cam.on { background-color: rgb(230, 100, 25); -unity-font-style: bold; }
+
+/* ---- profil */
+.profile { left: 50%; top: 50%; translate: -50% -50%; width: 760px; }
+.mono { white-space: pre; font-size: 14px; }
+
+/* ---- training mode */
+.training-list { left: 24px; top: 24px; bottom: 24px; width: 330px; }
+.training-detail { left: 378px; top: 24px; bottom: 24px; right: 24px; max-width: 900px; }
+.scroll { flex-grow: 1; flex-shrink: 1; }
+.cat { font-size: 12px; color: rgb(140, 145, 150); letter-spacing: 1px; margin: 12px 0 2px 0; -unity-font-style: bold; }
+.btn.list-btn { height: 34px; font-size: 15px; -unity-text-align: middle-left; padding-left: 12px; }
+.btn.list-btn.selected { background-color: rgba(255, 122, 40, 0.45); -unity-font-style: bold; }
+.sec-title { font-size: 15px; -unity-font-style: bold; color: rgb(255, 160, 90); margin: 12px 0 3px 0; }
+.body { white-space: normal; font-size: 15px; color: rgb(225, 228, 230); }
+.btn.src-btn { height: auto; min-height: 26px; font-size: 13px; white-space: normal; -unity-text-align: middle-left;
+               padding: 3px 10px; color: rgb(120, 190, 255); background-color: rgba(255, 255, 255, 0.03); }
+.detail-bottom { border-top-width: 1px; border-color: rgba(255, 255, 255, 0.1); padding-top: 8px; margin-top: 6px; }
+
+/* ---- jam lari */
+.watch, .watch-race { left: auto; top: auto; right: 24px; bottom: 90px; width: 360px; padding: 12px 16px; }
+.watch-race { bottom: 90px; }
+.watch-top { flex-direction: row; align-items: center; }
+.watch-hr { font-size: 40px; -unity-font-style: bold; color: rgb(255, 80, 90); width: 140px; }
+.watch-zone { font-size: 14px; white-space: normal; flex-grow: 1; }
+.zone-row { flex-direction: row; margin-top: 4px; }
+.zone { flex-grow: 1; height: 10px; margin: 1px; border-radius: 2px; opacity: 0.3; }
+.zone.on { opacity: 1; height: 14px; }
+.z1 { background-color: rgb(150, 150, 150); }
+.z2 { background-color: rgb(60, 140, 240); }
+.z3 { background-color: rgb(80, 200, 90); }
+.z4 { background-color: rgb(250, 160, 30); }
+.z5 { background-color: rgb(235, 50, 50); }
+.lac-bar { height: 10px; overflow: visible; }
+.bar-fill.lac { background-color: rgb(240, 200, 60); border-radius: 4px; }
+.bar-fill.lac.high { background-color: rgb(235, 70, 50); }
+.lac-tick { position: absolute; top: -3px; width: 2px; height: 16px; background-color: rgba(255, 255, 255, 0.8); }
+.watch-body { font-size: 14px; white-space: normal; margin-top: 6px; }
