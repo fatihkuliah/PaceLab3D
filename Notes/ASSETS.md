@@ -42,7 +42,7 @@ Syarat tugas: objek 3D harus **hasil pemodelan sendiri**. Karena itu:
 | Kategori | Batas segitiga |
 |---|---|
 | Seluruh scene | < 300k tris |
-| Karakter pelari | 8k–12k tris |
+| Karakter pelari (termasuk outfit & aksesori) | ≤ 40k tris |
 | Segmen tribun | ≤ 5k tris |
 | Prop kecil | ≤ 1k tris |
 | Tekstur | ≤ 2048², umumnya 1024² |
@@ -59,7 +59,7 @@ PIC: **A** = Environment, **B** = Karakter, **C** = Programmer.
 | # | Aset | Prio | Metode | PIC | Dipakai di |
 |---|---|---|---|---|---|
 | 1 | `SM_Track`: lintasan 400 m + infield | P1 | Procedural | A | Semua mode |
-| 2 | `SK_Runner`: karakter pelari (rigged) | P1 | Manual (+ base procedural opsional) | B | Semua mode |
+| 2 | `SK_Runner`: karakter pelari (rigged) — detail di [RUNNER.md](RUNNER.md) | P1 | Badan MakeHuman (CC0) + outfit procedural | B | Semua mode |
 | 3 | `SM_Grandstand`: tribun modular | P1 | Procedural + manual detail | A | Semua mode |
 | 4 | `SM_FinishGantry`: gawang start/finish + jam | P2 | Procedural | A | Pace Sim, Interval, Race |
 | 5 | `SM_Cone`: cone / marker | P2 | Procedural | A | Interval, Form Visualizer |
@@ -71,7 +71,7 @@ PIC: **A** = Environment, **B** = Karakter, **C** = Programmer.
 | 11 | `SM_Flag`: bendera / banner | P3 | Procedural (+ Cloth sim) | A | Dekorasi, bonus physics |
 | 12 | `SM_Footprint`: decal jejak kaki | P3 | Procedural (plane) | C | Form Visualizer |
 
-**Minimal untuk lolos syarat (≥ 3 objek buatan sendiri):** #1, #2, #3. Sisanya untuk kualitas & nilai.
+**Minimal untuk lolos syarat (≥ 3 objek buatan sendiri):** #1, #3, dan satu prop lain (mis. #4). Badan karakter #2 berasal dari MakeHuman, jadi tidak dihitung sebagai buatan sendiri (outfit & aksesorinya buatan sendiri).
 
 ---
 
@@ -111,8 +111,8 @@ PIC: **A** = Environment, **B** = Karakter, **C** = Programmer.
 |---|---|
 | Tinggi | 1,75 m |
 | Gaya | Low-poly stylized (tidak perlu realistis), proporsi atletis |
-| Poly | 8k–12k tris |
-| Pakaian | Singlet + celana pendek + sepatu (bisa dimodel menyatu dengan badan) |
+| Poly | ≤ 40k tris (saat ini ±37,9k) |
+| Outfit | Gaya "pelari kalcer": muscle tee berlubang, split shorts, kaos kaki crew, sepatu 3 strip, topi lari, kacamata sport, jam GPS. Terinspirasi produk nyata, tanpa logo/teks merek |
 | Pose rig | T-pose atau A-pose, menghadap −Y (Blender) |
 | Material | `M_Skin`, `M_Shirt` (warna bisa diganti di Unity untuk pelari AI), `M_Shorts`, `M_Shoes` |
 | UV | 1 atlas 1024² (atau warna per material tanpa tekstur) |

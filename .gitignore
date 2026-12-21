@@ -152,3 +152,6 @@ Thumbs.db
 .vscode/
 .idea/
 
+
+# Foto produk referensi (hak cipta pihak lain) — tidak ikut repo public
+Docs/img/ref_*
