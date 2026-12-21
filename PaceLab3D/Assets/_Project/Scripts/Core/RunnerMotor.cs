@@ -16,7 +16,6 @@ public class RunnerMotor : MonoBehaviour
     [Header("Gaya lari (0 = otomatis dari tabel)")]
     public float cadenceOverride;
     public float strideOverride;
-    public bool frozen;               // posisi tidak maju (mode Form Visualizer = treadmill)
 
     public float Cadence { get; private set; }
     public float Stride { get; private set; }
@@ -37,7 +36,7 @@ public class RunnerMotor : MonoBehaviour
     {
         float dt = Time.deltaTime;
         speed = Mathf.MoveTowards(speed, targetSpeed, (targetSpeed > speed ? acceleration : deceleration) * dt);
-        if (!frozen) distance += speed * dt;
+        distance += speed * dt;
         lateral = Mathf.MoveTowards(lateral, targetLateral, 0.8f * dt);
         Place();
         Animate();

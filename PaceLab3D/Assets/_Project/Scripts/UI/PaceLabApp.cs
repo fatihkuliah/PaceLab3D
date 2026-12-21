@@ -395,7 +395,6 @@ public class PaceLabApp : MonoBehaviour
     {
         ClearWorld();
         var main = Spawn(0, TrackPath.LapLength - 30f, 0f, false, false);
-        main.Motor.frozen = true;
         cameraRig.target = main.transform;
         cameraRig.mode = CameraRig.Mode.Side;
         cameraRig.Snap();
@@ -441,8 +440,7 @@ public class PaceLabApp : MonoBehaviour
     void AddCompareRunner()
     {
         if (runners.Count > 1) return;
-        var w = Spawn(1, runners[0].Motor.startS, TrackPath.LaneOffset(2), false, false);
-        w.Motor.frozen = true;
+        Spawn(1, runners[0].Motor.TrackS, TrackPath.LaneOffset(2), false, false);
     }
 
     void ApplyForm()
