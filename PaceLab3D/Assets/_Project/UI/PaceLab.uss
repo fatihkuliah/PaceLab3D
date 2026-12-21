@@ -101,3 +101,6 @@
 .bar-fill.lac.high { background-color: rgb(235, 70, 50); }
 .lac-tick { position: absolute; top: -3px; width: 2px; height: 16px; background-color: rgba(255, 255, 255, 0.8); }
 .watch-body { font-size: 14px; white-space: normal; margin-top: 6px; }
+
+/* ---- pengaturan */
+.settings { left: 50%; top: 50%; translate: -50% -50%; width: 520px; }

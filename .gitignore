@@ -155,3 +155,7 @@ Thumbs.db
 
 # Foto produk referensi (hak cipta pihak lain) — tidak ikut repo public
 Docs/img/ref_*
+
+# Lagu berhak cipta: hanya lokal, tidak ikut repo publik
+/PaceLab3D/Assets/_Project/Audio/Resources/Music/*.mp3
+/PaceLab3D/Assets/_Project/Audio/Resources/Music/*.mp3.meta

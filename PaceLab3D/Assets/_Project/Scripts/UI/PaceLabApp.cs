@@ -35,6 +35,7 @@ public class PaceLabApp : MonoBehaviour
 
     Mode mode;
     bool paused;
+    AudioSource music;
     float finishWait;
     readonly List<WorkoutRunner> runners = new();
     readonly List<GameObject> spawned = new();
@@ -52,6 +53,7 @@ public class PaceLabApp : MonoBehaviour
     void OnEnable()
     {
         RunnerProfile.Load();
+        StartMusic();
         root = document.rootVisualElement;
         root.styleSheets.Add(styleSheet);
         root.AddToClassList("root");
@@ -75,6 +77,7 @@ public class PaceLabApp : MonoBehaviour
                 if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) player.paceAdjust += 5f;
                 if (kb.spaceKey.wasPressedThisFrame) player.kick = true;
             }
+            if (kb.mKey.wasPressedThisFrame) SetAudio("a_mute", music.mute ? 0f : 1f);
         }
         if (mode == Mode.Race)
             foreach (var r in runners) if (r.running) AIRunner.Traffic(r.Motor, 60f);
@@ -253,6 +256,7 @@ public class PaceLabApp : MonoBehaviour
         B(c, "Training Mode", () => ShowSetup(Mode.Training));
         B(c, "Race Strategy vs AI", () => ShowSetup(Mode.Race));
         B(c, "Profil Pelari & Zona", ShowProfile, "secondary");
+        B(c, "Pengaturan Suara", () => ShowSettings(ShowMenu), "secondary");
         B(c, "Keluar", () =>
         {
 #if UNITY_EDITOR
@@ -263,6 +267,51 @@ public class PaceLabApp : MonoBehaviour
         }, "secondary");
         L(c, $"VDOT {RunnerProfile.VDOT:0.0} · HRmax {RunnerProfile.HRmax:0} bpm · ubah di Profil", "credits");
         L(c, "Final Project Permodelan 3D · Unity 6 + Blender", "credits");
+    }
+
+    // ---------------------------------------------------------------- audio
+    // Musik dari Resources/Music (lagu tidak ikut repo publik karena hak cipta; kalau file tidak ada, aplikasi tetap jalan tanpa musik).
+    void StartMusic()
+    {
+        if (!TryGetComponent(out music)) music = gameObject.AddComponent<AudioSource>();
+        music.clip = Resources.Load<AudioClip>("Music/PelariKalcer");
+        music.loop = true;
+        music.playOnAwake = false;
+        music.ignoreListenerPause = true;
+        ApplyAudio();
+        if (music.clip) music.Play();
+    }
+
+    void ApplyAudio()
+    {
+        AudioListener.volume = PlayerPrefs.GetFloat("a_master", 1f);
+        music.volume = PlayerPrefs.GetFloat("a_music", 0.6f);
+        music.mute = PlayerPrefs.GetFloat("a_mute", 0f) > 0.5f;
+    }
+
+    void SetAudio(string key, float v)
+    {
+        PlayerPrefs.SetFloat(key, v);
+        PlayerPrefs.Save();
+        ApplyAudio();
+    }
+
+    /// Pengaturan suara; back = null berarti panel ditutup kembali ke layar sebelumnya (dipakai dari menu pause).
+    void ShowSettings(Action back)
+    {
+        if (back != null) ClearUI();
+        var c = Card("settings");
+        L(c, "Pengaturan Suara", "h1");
+        L(c, music.clip ? "Lagu: Sastra Silalahi ft. Mamang Kesbor – Pelari Kalcer" : "File lagu tidak ditemukan (Assets/_Project/Audio/Resources/Music/PelariKalcer.mp3).", "note");
+        var on = new Toggle("Musik menyala  [M]") { value = !music.mute };
+        on.AddToClassList("toggle");
+        on.RegisterValueChangedCallback(e => SetAudio("a_mute", e.newValue ? 0f : 1f));
+        c.Add(on);
+        S(c, "Volume musik", 0f, 1f, music.volume, v => $"{v * 100f:0}%", v => SetAudio("a_music", v));
+        S(c, "Volume utama", 0f, 1f, AudioListener.volume, v => $"{v * 100f:0}%", v => SetAudio("a_master", v));
+        var row = ButtonRow(c);
+        B(row, "Ulang lagu dari awal", () => { if (music.clip) { music.time = 0f; music.Play(); } }, "small");
+        B(c, "Kembali", back ?? (() => c.RemoveFromHierarchy()), "secondary");
     }
 
     // ---------------------------------------------------------------- profil
@@ -760,6 +809,7 @@ public class PaceLabApp : MonoBehaviour
         L(c, "Pause", "h1");
         B(c, "Lanjut", TogglePause, "primary");
         B(c, "Ulangi", () => { paused = false; StartRun(); });
+        B(c, "Pengaturan Suara", () => ShowSettings(null), "secondary");
         B(c, "Menu utama", ShowMenu, "secondary");
     }
 
