@@ -12,7 +12,7 @@ Rencana lengkap: [Notes/PLAN.md](Notes/PLAN.md)
 |---|---|
 | Muhammad Fatih Al Fawwaz | 5054241007 |
 | Muhammad Hisyam Al Arby | 5054241006 |
-| Arya Pratama Rhama Putra | 5054241018 |
+| Arya Pratama Rhama Putra | 5054241026 |
 
 ## Luaran Final Project
 
