@@ -67,4 +67,4 @@ Data diambil `Physiology.trace` tiap 2 detik waktu simulasi.
 ## Build WebGL
 
 - Kompresi Gzip + *Decompression Fallback*, supaya jalan di hosting statis tanpa header `Content-Encoding` ([Unity: Deploy WebGL](https://docs.unity3d.com/Manual/webgl-deploying.html)).
-- WebGL memakai level kualitas **Mobile**. Render scale aset itu diubah 0,8 → 1,0 dan upscaling FSR → Linear. Penyebabnya: shader FSR terbuang dari build WebGL, dan di Chrome semua objek padat hilang (hanya langit dan partikel yang tampil). Setelah diubah, adegan tampil normal.
+- WebGL sekarang memakai level kualitas **PC** (shadow 4096 px + 4 cascade + soft, MSAA 4×, SSAO) dan template `Assets/WebGLTemplates/PaceLab` (kanvas layar penuh, resolusi = ukuran jendela × devicePixelRatio). Sebelumnya memakai **Mobile**. Render scale aset itu diubah 0,8 → 1,0 dan upscaling FSR → Linear. Penyebabnya: shader FSR terbuang dari build WebGL, dan di Chrome semua objek padat hilang (hanya langit dan partikel yang tampil). Setelah diubah, adegan tampil normal.
