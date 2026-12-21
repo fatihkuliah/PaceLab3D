@@ -50,7 +50,9 @@ public class PaceLabApp : MonoBehaviour
     readonly List<Button> camButtons = new();
 
     // ---------------------------------------------------------------- siklus hidup
-    void OnEnable()
+    // Start, bukan OnEnable: UIDocument baru membuat rootVisualElement di OnEnable-nya sendiri, dan urutan OnEnable
+    // antar komponen tidak dijamin. Kalau menu dibangun lebih dulu, panelnya dibuat ulang dan menu hilang ("kadang tidak muncul").
+    void Start()
     {
         RunnerProfile.Load();
         StartMusic();
