@@ -55,6 +55,7 @@ public class CameraRig : MonoBehaviour
             var anim = target ? target.GetComponentInChildren<Animator>() : null;
             head = anim && anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.Head) : null;
         }
+        if (cam) cam.nearClipPlane = mode == Mode.Head ? 0.25f : 0.1f; // POV mata: buang dagu/leher sendiri, tangan (±45 cm) tetap terlihat
         if (mode == Mode.Overview || !target)
         {
             pos = new Vector3(70f, 75f, 110f);
@@ -68,10 +69,13 @@ public class CameraRig : MonoBehaviour
                 case Mode.Side: pos = t - r * 4.2f + up * 1.05f; look = t + up * 0.95f; break;
                 case Mode.Front: pos = t + f * 4.5f + up * 1.4f; look = t + up * 1.0f; break;
                 case Mode.Head:
-                    // langsung tanpa damping: kamera ikut naik-turun kepala seperti pandangan pelari
-                    var eye = (head ? head.position : t + up * 1.62f) + f * 0.16f + up * 0.04f;
-                    transform.SetPositionAndRotation(eye, Quaternion.LookRotation(f * 10f - up * 1.2f));
-                    cam.fieldOfView = 70f;
+                    // langsung tanpa damping: kamera ikut naik-turun kepala seperti pandangan pelari.
+                    // Tangan saat lari ±60° di bawah arah pandang (di dada, dekat badan), jadi kamera ditaruh di pangkal
+                    // tulang kepala (bukan di depan wajah), menunduk 25° dan FOV 90 supaya ayunan depan masuk tepi bawah
+                    // layar seperti penglihatan tepi. Ayunan belakang memang tidak terlihat.
+                    var eye = (head ? head.position : t + up * 1.62f) + f * 0.01f + up * 0.07f;
+                    transform.SetPositionAndRotation(eye, Quaternion.LookRotation(f * 10f - up * 4.66f));
+                    cam.fieldOfView = 90f;
                     return;
                 case Mode.Drone: pos = t - f * 10f + up * 7f; look = t + f * 6f; break;
                 case Mode.TopDown:
@@ -155,6 +159,6 @@ public class CameraRig : MonoBehaviour
         damping = 1000f;
         LateUpdate();
         damping = d;
-        if (cam) cam.fieldOfView = mode == Mode.Broadcast ? 24f : mode == Mode.Head ? 70f : 50f;
+        if (cam) cam.fieldOfView = mode == Mode.Broadcast ? 24f : mode == Mode.Head ? 90f : 50f;
     }
 }
