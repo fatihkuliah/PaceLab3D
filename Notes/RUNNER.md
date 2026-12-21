@@ -79,7 +79,21 @@ Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural an
 - **Anti-overstride:** tulang kering hampir tegak saat kontak (lutut di atas pergelangan), dicapai lewat tekukan lutut kontak + titik mendarat (`land`) + waktu kontak yang lebih singkat.
 - **Pelvic drop terkontrol (gluteus medius):** saat satu kaki menapak, panggul sisi ayun turun maks `CPD` = 4° (puncak di tengah tumpu), lalu rata lagi saat melayang. Badan & paha dikompensasi tetap tegak, dan IK kaki tumpu memperhitungkan sendi pinggul yang naik `half_w·sin(drop)`.
 - **Lebar langkah:** paha dirapatkan `ADDUCT` = 9° (rest MakeHuman kakinya terbuka) dan telapak diputar balik agar tetap rata. Kaki mendarat dekat garis tengah tanpa menyilang.
-- **Badan:** condong dari pergelangan kaki (`lean`, dibagi ke Spine 50/30/20%), kepala tetap memandang lurus. Panggul berputar (`yaw`) ikut kaki ayun, dada berlawanan (×1,6), paha dikompensasi tetap lurus ke depan.
+- **Badan (v4, supaya tidak kaku seperti papan):**
+  - Panggul berputar (`yaw` 7–10°) ikut kaki ayun; paha dikompensasi tetap lurus ke depan.
+  - Tulang belakang berputar berlawanan panggul sebesar `TWIST` = 2,4× (dibagi Spine/Spine1/Spine2 = 20/35/45%, terbesar di torakal), jadi garis bahu berputar ±2× panggul. Jalan kaki memakai 1,6×.
+  - Bahu (klavikula/skapula) maju-mundur ikut ayunan lengan, maks `SCAP` = 7° (protraksi/retraksi).
+  - Condong dari pergelangan kaki (`lean`, Spine 50/30/20%), dan sedikit menekuk saat tumpu (`TRUNK_BOB` = ±30% lean, terdalam di 45% tumpu) lalu tegak lagi saat melayang: 2 osilasi per siklus.
+  - Kepala dikompensasi 90%: tetap memandang lurus, tapi masih bergerak sedikit (≤3°) supaya tidak terlihat terkunci.
+
+  | Gerak badan (`measure_trunk.py`) | Acuan | Sebelum | Sekarang |
+  |---|---|---|---|
+  | Putaran panggul per langkah | 16–21° ([Lang 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10611096/), 3–5,5 m/s) | 10–16° | 14–20° |
+  | Putaran garis bahu per langkah | 34–45°, ±2× panggul, berlawanan arah (idem) | 6–10° | 27–43° |
+  | Condong badan | ±7° (3,6–10,8°); naik sedikit saat tumpu ([Warrener 2021](https://skeleton.hsites.harvard.edu/publications/effect-trunk-flexion-angle-lower-limb-mechanics-during-running)) | konstan | rata-rata 4–8°, berayun 2–4,6° |
+  | Kepala | stabil, pandangan lurus | terkunci 0° | ≤3° |
+
+  Pelari elit menjaga condong badan tetap walau lebih cepat, sedangkan pelari rekreasi makin condong ([Preece 2016](https://salford-repository.worktribe.com/output/1404607/how-do-elite-endurance-runners-alter-movements-of-the-spine-and-pelvis-as-running-speed-increases)). Di animasi condong naik 4→8° dari jog ke sprint, sesuai pola pelari rekreasi.
 - **Lengan:** ayun dari bahu berlawanan kaki, puncak depan saat paha lawan paling depan. Siku ±90°: lebih menekuk di depan, terbuka di belakang. Saat di depan, lengan bawah berputar ke dalam maks `ARM_IN` = 24° (tangan 15–18 cm dari garis tengah, sebelumnya 24 cm lurus maju-mundur) dan kembali lurus saat di belakang. Lengan menyeimbangkan putaran badan akibat kaki (Hinrichs 1987), jadi gerak sedikit diagonal itu natural asal tidak menyilang. Kepalan longgar.
 
 **Parameter per gaya** (`GAITS` di `SK_Runner_Anim.py`):
@@ -87,12 +101,12 @@ Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural an
 | Gaya | Cadence | Kecepatan | Duty (stance) | land | Lutut kontak / tengah / toe-off | drop | Pitch telapak [(u, °)] | Pinggul ayun maks | Lutut ayun maks | Condong | Lengan (bias, amp) | Siku (dasar, amp) | Rotasi panggul |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Walk | 112 | 1,4 m/s | 0,62 | 0,34 | 3 / 20 / 0° | 0 | (0,−16) (0.2,0) (0.5,0) (1,52) | 33° | 62° | 2° | (−6, 16) | (−14, 8) | 4° |
-| SlowJog | 160 | 1,8 m/s | 0,44 | 0,28 | 18 / – / 18° | 4,5 cm | (0,−8) (0.15,0) (0.45,0) (1,56) | 34° | 92° | 4° | (−10, 24) | (44, 14) | 5° |
-| Jog | 164 | 2,78 m/s | 0,38 | 0,28 | 24 / – / 22° | 4,5 cm | (0,−7) (0.14,0) (0.45,0) (1,62) | 38° | 96° | 5° | (−12, 30) | (46, 16) | 6° |
-| Run | 176 | 4,0 m/s | 0,30 | 0,28 | 22 / – / 20° | 3,5 cm | (0,−3) (0.1,0) (0.4,0) (1,66) | 50° | 112° | 7° | (−14, 34) | (50, 18) | 7° |
-| Sprint | 196 | 6,5 m/s | 0,20 | 0,28 | 24 / – / 14° | 3 cm | (0,10) (0.25,6) (0.35,8) (1,70) | 72° | 128° | 10° | (−10, 52) | (48, 22) | 8° |
+| SlowJog | 160 | 1,8 m/s | 0,44 | 0,28 | 18 / – / 18° | 4,5 cm | (0,−8) (0.15,0) (0.45,0) (1,56) | 34° | 92° | 4° | (−10, 24) | (44, 14) | 7° |
+| Jog | 164 | 2,78 m/s | 0,38 | 0,28 | 24 / – / 22° | 4,5 cm | (0,−7) (0.14,0) (0.45,0) (1,62) | 38° | 96° | 5° | (−12, 30) | (46, 16) | 8° |
+| Run | 176 | 4,0 m/s | 0,30 | 0,28 | 22 / – / 20° | 3,5 cm | (0,−3) (0.1,0) (0.4,0) (1,66) | 50° | 112° | 7° | (−14, 34) | (50, 18) | 9° |
+| Sprint | 196 | 6,5 m/s | 0,20 | 0,28 | 24 / – / 14° | 3 cm | (0,10) (0.25,6) (0.35,8) (1,70) | 72° | 128° | 10° | (−10, 52) | (48, 22) | 10° |
 
-Konstanta global: `ADDUCT` 9°, `CPD` 4°, `ARM_IN` 24°, abduksi lengan 32–36°. Sudut lutut di tabel parameter = input IK relatif pose rest (pose rest sudah menekuk ±6°). Pitch telapak: − = tumit duluan, + = ujung kaki ke bawah. `land` = posisi pergelangan saat mendarat di depan pinggul, sebagai fraksi jarak tempuh selama tumpu.
+Konstanta global: `ADDUCT` 9°, `CPD` 4°, `ARM_IN` 24°, `TWIST` 2,4, `TRUNK_BOB` 0,3, `SCAP` 7°, abduksi lengan 32–36°. Sudut lutut di tabel parameter = input IK relatif pose rest (pose rest sudah menekuk ±6°). Pitch telapak: − = tumit duluan, + = ujung kaki ke bawah. `land` = posisi pergelangan saat mendarat di depan pinggul, sebagai fraksi jarak tempuh selama tumpu.
 
 **Hasil ukur** (otomatis: `blender -b Blender/SK_Runner.blend --factory-startup --python Blender/scripts/measure_gait.py`):
 

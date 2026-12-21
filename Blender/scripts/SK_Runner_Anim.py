@@ -41,16 +41,16 @@ GAITS = {
     # jogging pelan (±7:30–9:30/km): tetap lari (ada fase melayang kecil), langkah pendek, cadence ±160
     "SlowJog": dict(cadence=160, speed=1.8, stance=0.44, land=0.28, knee_st=(18, 0, 18), drop=0.045,
                    pitch=[(0, -8), (0.15, 0), (0.45, 0), (1, 56)], hip_sw=34, knee_sw=92,
-                   lean=4, arm=(-10, 24), elbow=(44, 14), yaw=5, abd=34),
+                   lean=4, arm=(-10, 24), elbow=(44, 14), yaw=7, abd=34),
     "Jog":    dict(cadence=164, speed=2.78, stance=0.38, land=0.28, knee_st=(24, 0, 22), drop=0.045,
                    pitch=[(0, -7), (0.14, 0), (0.45, 0), (1, 62)], hip_sw=38, knee_sw=96,
-                   lean=5, arm=(-12, 30), elbow=(46, 16), yaw=6, abd=34),
+                   lean=5, arm=(-12, 30), elbow=(46, 16), yaw=8, abd=34),
     "Run":    dict(cadence=176, speed=4.0, stance=0.30, land=0.28, knee_st=(22, 0, 20), drop=0.035,
                    pitch=[(0, -3), (0.1, 0), (0.4, 0), (1, 66)], hip_sw=50, knee_sw=112,
-                   lean=7, arm=(-14, 34), elbow=(50, 18), yaw=7, abd=34),
+                   lean=7, arm=(-14, 34), elbow=(50, 18), yaw=9, abd=34),
     "Sprint": dict(cadence=196, speed=6.5, stance=0.20, land=0.28, knee_st=(24, 0, 14), drop=0.03,
                    pitch=[(0, 10), (0.25, 6), (0.35, 8), (1, 70)], hip_sw=72, knee_sw=128,
-                   lean=10, arm=(-10, 52), elbow=(48, 22), yaw=8, abd=32),
+                   lean=10, arm=(-10, 52), elbow=(48, 22), yaw=10, abd=32),
 }
 IDLE_FRAMES = 72
 # Lebar langkah lari: kaki mendarat dekat garis tengah badan (±0–3 cm dari garis tengah, Cavanagh 1987 via Arellano & Kram 2011),
@@ -61,6 +61,9 @@ ADDUCT = 9.0
 # (aktif dari sebelum kontak sampai fase loading). Drop berlebih terkait cedera: tiap +1° -> odds cedera +80%
 # (Bramah et al. 2018, AJSM 46(12)). 4° = asumsi model untuk "drop kecil terkontrol" (bukan nilai norma terverifikasi).
 CPD = 4.0
+TWIST = 2.4                                          # rotasi tulang belakang berlawanan panggul (x yaw panggul)
+TRUNK_BOB = 0.3                                      # osilasi condong badan saat tumpu (fraksi lean)
+SCAP = 7.0                                           # protraksi/retraksi bahu ikut ayun lengan (derajat)
 ARM_IN = 24.0                                        # lengan bawah diputar ke dalam saat ayun depan (derajat)
 OBL_SIGN = 1.0                                       # diisi build_actions: arah rotasi Y yang menurunkan sisi kanan
 SIDES = (("Left", 1, 0.0), ("Right", -1, 0.5))       # nama, tanda sisi, offset fase
@@ -305,8 +308,9 @@ class Poser:
         self.pb["Hips"].keyframe_insert("location", frame=frame)
 
 
-def pose_arms(ps, abd, arm_l, arm_r, el_l, el_r, in_l=0.0, in_r=0.0):
-    for side, sgn, a, e, i in (("Left", 1, arm_l, el_l, in_l), ("Right", -1, arm_r, el_r, in_r)):
+def pose_arms(ps, abd, arm_l, arm_r, el_l, el_r, in_l=0.0, in_r=0.0, sc_l=0.0, sc_r=0.0):
+    for side, sgn, a, e, i, sc in (("Left", 1, arm_l, el_l, in_l, sc_l), ("Right", -1, arm_r, el_r, in_r, sc_r)):
+        ps.rot(side + "Shoulder", "Z", sgn * OBL_SIGN * sc)  # bahu (klavikula/skapula) maju ikut ayun depan, mundur saat belakang
         ps.rot(side + "Arm", "Y", sgn * abd)        # lengan dari A-pose turun ke samping badan
         ps.rot(side + "Arm", "X", -a)               # ayun: + = ke depan
         ps.rot(side + "ForeArm", "X", -e)           # tekuk siku
@@ -322,14 +326,20 @@ def pose_gait(ps, gt, phase):
     obl = OBL_SIGN * (gt.drop(phase) - gt.drop(phase + 0.5))
     ps.rot("Hips", "Y", obl)                        # pelvic drop kecil (sisi ayun turun), ditahan gluteus medius
     ps.rot("Spine", "Y", -obl)                      # badan tetap tegak
-    lean = g["lean"]                                # condong dari pergelangan kaki: badan lurus, tidak menekuk pinggang
+    # condong dari pergelangan kaki + sedikit menekuk saat tumpu (meredam, terendah di 45% tumpu) dan
+    # tegak lagi saat melayang: 2 osilasi per siklus
+    lean = g["lean"] + TRUNK_BOB * g["lean"] * math.cos(4 * math.pi * (phase - 0.45 * st))
     ps.rot("Spine", "X", lean * 0.5)
     ps.rot("Spine1", "X", lean * 0.3)
     ps.rot("Spine2", "X", lean * 0.2)
-    ps.rot("Spine2", "Z", -yaw * 1.6)               # dada berputar berlawanan panggul
-    ps.rot("Neck", "Z", yaw * 0.6)                  # kepala tetap menghadap depan
-    ps.rot("Neck", "X", -lean * 0.55)               # pandangan lurus ke depan
-    ps.rot("Head", "X", -lean * 0.45)
+    # dada berputar berlawanan panggul, dibagi ke 3 ruas tulang belakang (rotasi terbesar di torakal);
+    # bahu ±2x panggul (Lang 2023). Net dada = yaw * (1 - TWIST).
+    tw = TWIST if st < 0.5 else 1.6                 # jalan: putaran dada lebih kecil
+    for b, w in (("Spine", 0.2), ("Spine1", 0.35), ("Spine2", 0.45)):
+        ps.rot(b, "Z", -yaw * tw * w)
+    ps.rot("Neck", "Z", -yaw * (1 - tw) * 0.9)  # kepala hampir diam menghadap depan (sisa 10% = tidak kaku)
+    ps.rot("Neck", "X", -lean * 0.5)                # pandangan lurus ke depan
+    ps.rot("Head", "X", -g["lean"] * 0.45)
     for side, sgn, off in SIDES:
         hip, knee, ankle, toe = gt.joints(phase + off, sgn)
         ps.rot(side + "UpLeg", "Z", -yaw)           # kaki tetap lurus ke depan walau panggul berputar
@@ -348,7 +358,7 @@ def pose_gait(ps, gt, phase):
     # Ayunan depan sedikit ke dalam, belakang lurus: lengan menyeimbangkan putaran badan (Hinrichs 1987),
     # tangan mendekati garis tengah tapi tidak menyilangnya (menyilang = rotasi badan berlebih).
     pose_arms(ps, g["abd"], ab + aa * c(0), ab + aa * c(0.5), e0 + e1 * c(0), e0 + e1 * c(0.5),
-              ARM_IN * (1 + c(0)) / 2, ARM_IN * (1 + c(0.5)) / 2)
+              ARM_IN * (1 + c(0)) / 2, ARM_IN * (1 + c(0.5)) / 2, SCAP * aa / 34 * c(0), SCAP * aa / 34 * c(0.5))
     ps.lift(gt.hip_z(phase) - gt.leg.H[1] - gt.leg.z0)
 
 
