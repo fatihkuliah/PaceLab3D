@@ -2,7 +2,7 @@
 
 Final Project **Permodelan 3D**. Aplikasi interaktif 3D (Unity) untuk simulasi latihan lari di lintasan atletik 400 m: visualisasi gaya lari (pace / cadence / panjang langkah), pace simulator, interval training, dan race strategy melawan AI.
 
-Rencana lengkap: [PLAN.md](PLAN.md)
+Rencana lengkap: [Notes/PLAN.md](Notes/PLAN.md)
 
 ## Struktur
 
@@ -10,6 +10,7 @@ Rencana lengkap: [PLAN.md](PLAN.md)
 PaceLab3D/   Project Unity (6000.6.0f1, URP)
 Blender/     File .blend sumber model & animasi
 Docs/        PPT, laporan, screenshot
+Notes/       Catatan & dokumen markdown (plan, dll)
 ```
 
 ## Setup untuk anggota tim
