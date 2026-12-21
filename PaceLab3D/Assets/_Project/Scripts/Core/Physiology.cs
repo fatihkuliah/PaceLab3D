@@ -93,8 +93,8 @@ public class Physiology : MonoBehaviour
 
     // ---- running dynamics, dari animasi SK_Runner_Anim (kontak & osilasi per clip, interpolasi per kecepatan)
     static readonly float[] DynSpeed = { 1.8f, 2.78f, 4.0f, 6.5f };
-    static readonly float[] DynGct = { 330f, 293f, 232f, 153f };
-    static readonly float[] DynVo = { 6.4f, 6.7f, 8.0f, 6.4f };
+    static readonly float[] DynGct = { 330f, 278f, 205f, 122f };
+    static readonly float[] DynVo = { 4.7f, 5.2f, 5.2f, 6.5f };
 
     static float Interp(float[] ys, float v)
     {
@@ -105,8 +105,8 @@ public class Physiology : MonoBehaviour
     }
 
     public bool Running => motor.speed > 1.7f;
-    public float GroundContactMs => Running ? Mathf.Clamp(Interp(DynGct, motor.speed), 140f, 340f) : 0f;
-    public float VerticalOscCm => Running ? Mathf.Clamp(Interp(DynVo, motor.speed), 5f, 10f) : 0f;
+    public float GroundContactMs => Running ? Mathf.Clamp(Interp(DynGct, motor.speed), 110f, 360f) : 0f;
+    public float VerticalOscCm => Running ? Mathf.Clamp(Interp(DynVo, motor.speed), 4f, 10f) : 0f;
     public float VerticalRatio => Running && motor.Stride > 0.1f ? VerticalOscCm / (motor.Stride * 100f) * 100f : 0f;
     public float VO2Fraction => vo2 / RunnerProfile.VDOT;
     public int Zone => RunnerProfile.Zone(hr);

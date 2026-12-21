@@ -1,6 +1,6 @@
 # Biomekanika Lari: Otot, Panggul, Efisiensi
 
-Referensi untuk animasi (`Blender/scripts/SK_Runner_Anim.py`) dan panel **Otot aktif** di Form Visualizer (`Scripts/Core/Muscles.cs`).
+Referensi untuk form animasi lari (`Blender/scripts/SK_Runner_Anim.py`). Riset otot dipakai sebagai dasar *bentuk gerak*: tidak ditampilkan sebagai panel.
 
 ## 1. Apakah glutes aktif saat lari?
 
@@ -12,9 +12,9 @@ Fungsi utamanya saat lari **bukan** "mendorong badan ke depan":
 - **Dorongan (propulsi) terbesar** datang dari **betis** (soleus & gastrocnemius), menurut simulasi muskuloskeletal Hamner et al. 2010 (dikutip di [Dorn et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22573774/)). Semakin cepat (sprint), kontribusi otot pinggul (iliopsoas, glutes, hamstring) semakin besar ([Dorn et al. 2012, J Exp Biol 215:1944](https://cob.silverchair.com/jeb/article-pdf/215/11/1944/1445059/1944.pdf)).
 - Studi tidak konsisten soal perbedaan *timing* glutes antara pelari cedera dan sehat. Meta-analisis bahkan menemukan bukti kuat **tidak ada perbedaan** amplitudo maupun waktu onset ([PMC13520374](https://pmc.ncbi.nlm.nih.gov/articles/PMC13520374)).
 
-## 2. Pola aktivasi otot per fase (panel Otot aktif)
+## 2. Pola aktivasi otot per fase → apa artinya untuk animasi
 
-Fase 0 = kaki kiri mendarat. Batas *stance* (menapak) dan *swing* (ayun) memakai duty factor animasi saat itu (Jog 0,40, Run 0,34, Sprint 0,25).
+Fase 0 = kaki mendarat. Konsekuensi untuk gerak: glutes & quadriceps aktif saat mendarat → lutut menekuk *terkontrol* (pegas), tidak "duduk"; gluteus medius → panggul hanya turun sedikit; betis → tumit terangkat kuat saat toe-off; hamstring di akhir ayun → tungkai bawah ditarik balik sebelum mendarat (tidak overstride).
 
 | Otot | Kapan aktif | Fungsi | Sumber |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Fase 0 = kaki kiri mendarat. Batas *stance* (menapak) dan *swing* (ayun) memakai
 | Hamstring | ayun tengah–akhir (±70–100%) + awal tumpu | mengerem tungkai bawah, ekstensi pinggul | Chumanov 2012 |
 | Tibialis anterior | awal ayun + kontak | angkat ujung kaki, kontrol telapak | Chumanov 2012 |
 
-**Catatan:** bentuk kurva di aplikasi *kualitatif*. Waktu aktif mengikuti jendela di literatur, tapi amplitudonya bukan angka EMG terukur. Semakin cepat lari, aktivasi naik dan muncul lebih awal ([PubMed 16194986](https://pubmed.ncbi.nlm.nih.gov/16194986/)). Surface EMG gluteus medius cenderung melebih-lebihkan amplitudo rata-rata.
+Semakin cepat lari, aktivasi naik dan muncul lebih awal ([PubMed 16194986](https://pubmed.ncbi.nlm.nih.gov/16194986/)). Surface EMG gluteus medius cenderung melebih-lebihkan amplitudo rata-rata.
 
 ## 3. Form yang efisien & aman (diterapkan di animasi)
 
@@ -35,8 +35,11 @@ Fase 0 = kaki kiri mendarat. Batas *stance* (menapak) dan *swing* (ayun) memakai
 | Tulang kering saat mendarat | hampir tegak; sehat ±6,4°, kelompok nyeri ±10° | 1,9–4,0° | [PMC8989488](https://pmc.ncbi.nlm.nih.gov/articles/PMC8989488/table/tbl_002), [Physio-pedia](https://www.physio-pedia.com/Assessment_of_Running_Biomechanics) |
 | Lebar langkah | kaki dekat garis tengah, tidak menyilang | 11,4 cm antar pergelangan | [Arellano & Kram 2011](https://grants.hhp.uh.edu/arellano/docs/J%20Biomech%202011%20Arellano.pdf) |
 | Pelvic drop (panggul sisi ayun turun) | kecil & terkontrol; tiap +1° → odds cedera +80% | 4° (asumsi model), kembali rata saat melayang | [Bramah et al. 2018, AJSM](https://pubmed.ncbi.nlm.nih.gov/30193080/) |
+| Tekukan lutut maks saat menapak (leg stiffness) | ±46° (43–51°) di cadence alami; kaki lebih kaku = lebih ekonomis | 48–52° (dulu Run 58°, Sprint 63°) | [studi step rate, PMC8131362](https://pmc.ncbi.nlm.nih.gov/articles/PMC8131362); [Frontiers 2022](https://frontiersin.org/articles/10.3389/fphys.2022.940761/pdf) |
+| Waktu kontak (GCT) | lebih singkat pada kecepatan lebih tinggi; tidak berhubungan langsung dengan ekonomi | SlowJog 330, Jog 278, Run 205, Sprint 122 ms | meta-analisis 2024 |
+| Ayunan lengan | alami, tidak menyilang garis tengah; tanpa ayun lengan biaya energi +8–13% | siku 72–115°, tidak menyilang | [Arellano & Kram 2014](https://cob.silverchair.com/jeb/article/217/14/2456/12120/The-metabolic-cost-of-human-running-is-swinging) |
 | Ekstensi pinggul saat toe-off | ±11–30° (definisi studi berbeda) | paha 19° (Jog) – 31° (Sprint) di belakang vertikal | [Arciniegas et al.](https://digitalcommons.wku.edu/ijesab/vol16/iss3/350), [Biology 2022](https://iris.unipa.it/retrieve/f63fdd4e-9842-46d9-b806-866644e2ad13/biology-11-00818%20%281%29.pdf) |
-| Osilasi vertikal | lebih rendah = lebih ekonomis | 6,1–8,0 cm | [Moore 2016, Sports Med](https://pubmed.ncbi.nlm.nih.gov/26816209/); [meta-analisis 2024](https://link.springer.com/article/10.1007/s40279-024-01997-3) |
+| Osilasi vertikal | lebih rendah = lebih ekonomis (Garmin: < 6,4 cm sangat baik) | 4,7–6,5 cm, kurva fisika: tumpu = pegas halus, melayang = parabola balistik | [Moore 2016, Sports Med](https://pubmed.ncbi.nlm.nih.gov/26816209/); [meta-analisis 2024](https://link.springer.com/article/10.1007/s40279-024-01997-3) |
 | Panjang langkah | pelari cenderung otomatis memilih yang hampir optimal; memendek ±3% tidak berpengaruh, menyimpang > 6% merugikan | cadence dari tabel | [Moore 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4887549) |
 | Condong badan | dari pergelangan kaki, bukan menekuk pinggang; condong berlebih di midstance lebih sering pada pelari cedera | 4–10° | Bramah 2018; [Folland 2017](https://pubmed.ncbi.nlm.nih.gov/28263283/) |
 

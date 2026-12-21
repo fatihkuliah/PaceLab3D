@@ -27,29 +27,29 @@ P, FPS = "mixamorig:", 30
 #   knee_st = tekukan lutut (kontak, tengah stance [jalan], toe-off) -> tinggi pinggul; drop = turun di tengah stance (m)
 #   pitch   = sudut telapak terhadap tanah [(u, derajat)], + = ujung kaki ke bawah, - = tumit duluan
 #   hip_sw, knee_sw = fleksi pinggul maks & fleksi lutut maks saat ayun (knee drive, heel recovery)
-#   flight  = tambahan naik pinggul di fase melayang (m)
 #   lean    = condong badan ke depan (derajat), arm = (bias, amplitudo) ayunan bahu, + = ke depan
 #   elbow   = (dasar, amplitudo) relatif pose rest yang sikunya sudah menekuk ±46° (44 -> ±90°)
 # Anti-overstride: saat kontak tulang kering hampir tegak (lutut di atas pergelangan kaki), target < ±5°
 # (pelari tanpa keluhan ±6,4°, dengan nyeri SI ±10°: PMC8989488; tibia vertikal/fleksi meredam impak lebih baik:
 # Souza 2016 via Physio-pedia "Assessment of Running Biomechanics"). Dicapai dengan lutut lebih menekuk saat kontak,
-# bukan memundurkan titik mendarat (itu membuat pinggul turun terlalu dalam saat toe-off). Lihat check_gait -> "tibia".
+# plus waktu kontak lebih singkat (kaki lebih "kaku" seperti pegas = running economy lebih baik: Moore 2016;
+# meta-analisis Sports Med 2024) supaya kaki tidak tertinggal jauh di belakang saat toe-off. Lihat check_gait -> "tibia".
 GAITS = {
     "Walk":   dict(cadence=112, speed=1.4, stance=0.62, land=0.34, knee_st=(3, 20, 0), drop=0.0,
-                   pitch=[(0, -16), (0.2, 0), (0.5, 0), (1, 52)], hip_sw=33, knee_sw=62, flight=0.0,
+                   pitch=[(0, -16), (0.2, 0), (0.5, 0), (1, 52)], hip_sw=33, knee_sw=62,
                    lean=2, arm=(-6, 16), elbow=(-14, 8), yaw=4, abd=36),
     # jogging pelan (±7:30–9:30/km): tetap lari (ada fase melayang kecil), langkah pendek, cadence ±160
-    "SlowJog": dict(cadence=160, speed=1.8, stance=0.44, land=0.28, knee_st=(18, 0, 18), drop=0.018,
-                   pitch=[(0, -8), (0.15, 0), (0.45, 0), (1, 56)], hip_sw=32, knee_sw=82, flight=0.012,
+    "SlowJog": dict(cadence=160, speed=1.8, stance=0.44, land=0.28, knee_st=(18, 0, 18), drop=0.045,
+                   pitch=[(0, -8), (0.15, 0), (0.45, 0), (1, 56)], hip_sw=34, knee_sw=92,
                    lean=4, arm=(-10, 24), elbow=(44, 14), yaw=5, abd=34),
-    "Jog":    dict(cadence=164, speed=2.78, stance=0.40, land=0.28, knee_st=(24, 0, 22), drop=0.03,
-                   pitch=[(0, -7), (0.14, 0), (0.45, 0), (1, 62)], hip_sw=38, knee_sw=96, flight=0.035,
+    "Jog":    dict(cadence=164, speed=2.78, stance=0.38, land=0.28, knee_st=(24, 0, 22), drop=0.045,
+                   pitch=[(0, -7), (0.14, 0), (0.45, 0), (1, 62)], hip_sw=38, knee_sw=96,
                    lean=5, arm=(-12, 30), elbow=(46, 16), yaw=6, abd=34),
-    "Run":    dict(cadence=176, speed=4.0, stance=0.34, land=0.30, knee_st=(32, 0, 20), drop=0.035,
-                   pitch=[(0, -3), (0.1, 0), (0.4, 0), (1, 66)], hip_sw=50, knee_sw=112, flight=0.045,
+    "Run":    dict(cadence=176, speed=4.0, stance=0.30, land=0.28, knee_st=(22, 0, 20), drop=0.035,
+                   pitch=[(0, -3), (0.1, 0), (0.4, 0), (1, 66)], hip_sw=50, knee_sw=112,
                    lean=7, arm=(-14, 34), elbow=(50, 18), yaw=7, abd=34),
-    "Sprint": dict(cadence=196, speed=6.5, stance=0.25, land=0.32, knee_st=(36, 0, 14), drop=0.025,
-                   pitch=[(0, 10), (0.25, 6), (0.35, 8), (1, 70)], hip_sw=72, knee_sw=128, flight=0.025,
+    "Sprint": dict(cadence=196, speed=6.5, stance=0.20, land=0.28, knee_st=(24, 0, 14), drop=0.03,
+                   pitch=[(0, 10), (0.25, 6), (0.35, 8), (1, 70)], hip_sw=72, knee_sw=128,
                    lean=10, arm=(-10, 52), elbow=(48, 22), yaw=8, abd=32),
 }
 IDLE_FRAMES = 72
@@ -89,6 +89,12 @@ def smooth_keys(keys, u):
             t = (u - u0) / (u1 - u0)
             return v0 + (v1 - v0) * t * t * (3 - 2 * t)
     return keys[-1][1]
+
+
+def hermite(z0, z1, m0, m1, s):
+    """Kurva Hermite kubik: nilai & kemiringan (per panjang segmen) di kedua ujung."""
+    s2, s3 = s * s, s * s * s
+    return (2 * s3 - 3 * s2 + 1) * z0 + (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) * z1 + (s3 - s2) * m1
 
 
 def rot2(v, deg):
@@ -154,17 +160,23 @@ class Gait:
         rel = rot2(leg.heel_rel if p0 < 0 else leg.ball_rel, p0)
         piv = a_c - rel[0]
         self.heel0 = piv if p0 < 0 else piv - leg.heel_to_ball
-        # tinggi pinggul: saat kontak dari tekukan lutut kontak; terendah di tengah stance (redam),
-        # kembali saat toe-off, tertinggi di tengah fase melayang (osilasi vertikal lari ±6-10 cm)
+        # tinggi pinggul: saat kontak dari tekukan lutut kontak, saat toe-off dari tekukan lutut toe-off.
+        # Lari: tumpu = kurva Hermite halus turun ke titik terendah (pegas kaki, `drop`) lalu naik;
+        # melayang = parabola balistik (g = 9,81) dari toe-off ke kontak berikutnya. Kecepatan vertikal
+        # menyambung di kedua titik, jadi tidak ada lonjakan ("keangkat") sebelum mendarat.
         kc, km, kt = g["knee_st"]
         h_c = leg.hip_height(self.ankle_stance(0.0), leg.H[0], kc)
         if st < 0.5:
-            h_to = leg.hip_height(self.ankle_stance(1.0), leg.H[0], kt)
-            hk = [(0.0, h_c), (0.45 * st, h_c - g["drop"]), (st, h_to),
-                  ((st + 0.5) / 2, max(h_c, h_to) + g["flight"])]
+            # toe-off tidak lebih tinggi dari kontak (langkah simetris); kt = tekuk lutut minimum saat toe-off
+            h_to = min(h_c, leg.hip_height(self.ankle_stance(1.0), leg.H[0], kt))
+            self.tf = (0.5 - st) * self.T                                   # durasi melayang (s)
+            self.v_to = (h_c - h_to + 9.81 * self.tf ** 2 / 2) / self.tf    # kecepatan naik saat toe-off
+            self.v_c = self.v_to - 9.81 * self.tf                           # kecepatan saat mendarat (turun)
+            self.h_c, self.h_to = h_c, h_to
+            self.z_min = min(h_c - g["drop"], h_to - 0.01)
+            self.hkeys = None
         else:                                           # jalan: pendulum terbalik, tertinggi di tengah stance
-            hk = [(0.0, h_c), (0.45 * st, leg.hip_height(self.ankle_stance(0.45), leg.H[0], km))]
-        self.hkeys = hk
+            self.hkeys = [(0.0, h_c), (0.45 * st, leg.hip_height(self.ankle_stance(0.45), leg.H[0], km))]
         # kunci sendi: sampel stance (IK) + kunci ayun dari literatur
         sw = 1 - st
         stance = [(u * st, self.stance_joints(u * st)) for u in (0.0, 0.25, 0.5, 0.75, 1.0)]
@@ -189,7 +201,20 @@ class Gait:
         return -self.g["yaw"] * math.cos(2 * math.pi * (ph_global - 0.95))
 
     def hip_z(self, ph):
-        return periodic(self.hkeys + [(x + 0.5, v) for x, v in self.hkeys], ph)
+        if self.hkeys:
+            return periodic(self.hkeys + [(x + 0.5, v) for x, v in self.hkeys], ph)
+        st, T, p = self.g["stance"], self.T, ph % 0.5           # tiap langkah identik (kiri/kanan)
+        if p >= st:                                             # melayang: balistik
+            t = (p - st) * T
+            return self.h_to + self.v_to * t - 9.81 * t * t / 2
+        um = 0.45 * st                                          # titik terendah: sedikit sebelum tengah tumpu
+        if p < um:
+            return hermite(self.h_c, self.z_min, self.v_c * T * um, 0.0, p / um)
+        return hermite(self.z_min, self.h_to, 0.0, self.v_to * T * (st - um), (p - um) / (st - um))
+
+    def vo(self):
+        zs = [self.hip_z(i / 400) for i in range(400)]
+        return max(zs) - min(zs)
 
     def hip_f(self, ph_leg, sgn):
         # rotasi panggul memajukan sendi pinggul sisi yang berayun; simetris -> cukup hitung dari kaki kiri
@@ -384,7 +409,7 @@ def build_actions(rig):
         ez, sl, low, low_at = check_gait(ps, gt, n)
         print(f"[SK_Runner_Anim] cek {name}: titik tumpu dari tanah maks {ez * 1000:.1f} mm, "
               f"selip {sl * 1000:.1f} mm, titik terendah {low * 1000:.1f} mm ({low_at}), "
-              f"osilasi vertikal {(max(v for _, v in gt.hkeys) - min(v for _, v in gt.hkeys)) * 100:.1f} cm, "
+              f"osilasi vertikal {gt.vo() * 100:.1f} cm, "
               f"kontak {gt.Lc:.2f} m, tibia saat mendarat {leg.a2 + gt.stance_joints(0.0)[0] - gt.stance_joints(0.0)[1]:+.1f}°")
         if os.environ.get("SK_NOCHECK") is None:
             assert ez < 0.01 and sl < 0.01 and low > -0.01, name
