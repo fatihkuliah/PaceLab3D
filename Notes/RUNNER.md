@@ -70,7 +70,28 @@ Tekstur: `Blender/export/textures/T_Runner_Skin.png`, `T_Runner_Eye.png`.
 
 ## Animasi
 
-Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural animation*): tiap gaya = satu siklus 2 langkah yang loop, dibangun dari kurva sudut sendi per fase (pinggul, lutut, pergelangan kaki, ayunan lengan, siku, rotasi panggul, condong badan). Kaki otomatis menapak tanah, dan gaya lari punya fase melayang. Semua animasi in-place; perpindahan diatur script Unity.
+Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural animation*). Tiap gaya = satu siklus 2 langkah yang loop. Semua in-place; perpindahan diatur script Unity.
+
+**Cara kerja (v2, berbasis form lari yang benar):**
+- **Kaki stance pakai IK analitik 2 tulang.** Titik tumpu (tumit, lalu sendi jari saat tumit naik) dikunci di tanah dan bergerak mundur tepat sebesar kecepatan clip, jadi di Unity kaki tidak selip. Telapak berguling tumit → rata → jari (jari tetap rata saat tumit naik).
+- **Kaki ayun** memakai kunci sudut dari literatur: heel recovery (lutut menekuk maks) lalu knee drive (paha ke depan), kemudian lutut membuka dan kaki ditarik ke bawah badan sebelum mendarat.
+- **Tinggi pinggul**: terendah di tengah stance (redaman lutut), tertinggi di tengah fase melayang. Osilasi vertikal: Jog 6,7 cm, Run 8 cm, Sprint 6,4 cm, Walk 4,2 cm (pendulum terbalik).
+- **Badan**: condong ke depan dari pergelangan kaki (5–10°), punggung lurus, kepala tetap memandang lurus. Panggul berputar mengikuti kaki ayun, dada berlawanan.
+- **Lengan**: berayun dari bahu, berlawanan dengan kaki. Siku ±90°, lebih menekuk saat di depan (tangan ke dada) dan terbuka di belakang (tangan lewat pinggang). Ayunan depan-belakang tanpa menyilang garis tengah, kepalan longgar.
+
+**Acuan form:**
+
+| Aspek | Acuan | Di animasi (Run 4 m/s) |
+|---|---|---|
+| Posisi mendarat | dekat di bawah badan, bukan jauh di depan (anti-overstriding) | pergelangan kaki 0,30 m di depan pinggul |
+| Lutut saat kontak / tengah stance | ±20° / ±40° | 20° / ±40° |
+| Lutut maks saat ayun | 90° (jog) – 125° (lari cepat) | Jog 96°, Run 112°, Sprint 128° |
+| Pinggul maks saat ayun | ±45–55° | Run 50°, Sprint 72° |
+| Lengan | siku ±90°, ayun dari bahu | siku 76–114° fleksi |
+
+Sumber: [Physio-pedia: Running Biomechanics](https://www.physio-pedia.com/Running_Biomechanics), [Outside: The Basics of Arm Form for Runners](https://run.outsideonline.com/training/getting-started/the-basics-of-arm-form-for-runners/), [Peloton: Running form](https://www.onepeloton.com/en-GB/blog/running-form).
+
+**Cek otomatis** (dicetak saat script jalan, gagal bila > 10 mm): titik tumpu dari tanah maks 0,2 mm (Jog/Run), 2,4 mm (Walk), 6,6 mm (Sprint); selip ≤ 4,2 mm; tidak ada titik yang menembus tanah lebih dari 6,6 mm.
 
 | Clip | Frame (30 fps) | Durasi | Cadence dasar | Kecepatan di blend tree |
 |---|---|---|---|---|
@@ -96,7 +117,7 @@ Dibuat procedural oleh `Blender/scripts/SK_Runner_Anim.py` (bonus *procedural an
 
 - Rambut hanya berupa warna gelap di kulit kepala (tertutup topi). Tidak ada alis.
 - Tidak ada logo/tulisan merek dan tampilan layar jam (butuh tekstur).
-- Animasi procedural: tidak ada gerak jari kaki dan pergelangan tangan. Untuk kualitas lebih, bisa diganti clip Mixamo (rig sudah kompatibel).
+- Animasi procedural: pergelangan tangan dan jari tangan statis, panggul tidak turun ke samping (pelvic drop). Untuk kualitas lebih, bisa diganti clip motion capture/Mixamo (rig sudah kompatibel).
 
 ## Membangun ulang
 

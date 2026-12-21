@@ -18,47 +18,186 @@ BLEND = os.path.join(ROOT, "Blender", "SK_Runner.blend")
 FBX = os.path.join(ROOT, "Blender", "export", "SK_Runner.fbx")
 P, FPS = "mixamorig:", 30
 
-# per gaya: cadence (langkah/menit), stance = porsi siklus kaki menapak, sudut (derajat):
-# hip = (saat menapak, saat lepas/ekstensi, maks ayun depan), knee = (menapak, redam, lepas, maks ayun),
-# ankle = (menapak, dorsifleksi, plantarfleksi saat lepas), arm = (bias, amplitudo), elbow = (dasar, amplitudo)
-# elbow relatif pose dasar MakeHuman yang sikunya sudah menekuk ±46° (negatif = meluruskan)
+# Parameter tiap gaya, diambil dari literatur biomekanika lari (Physio-pedia "Running Biomechanics";
+# Novacheck 1998 "The biomechanics of running") + panduan teknik (lengan 90° dari bahu, condong dari
+# pergelangan kaki, kaki mendarat dekat di bawah badan):
+#   speed   = kecepatan ambang blend tree Unity (m/s); kaki stance bergerak mundur tepat di kecepatan ini
+#   stance  = porsi siklus kaki menapak (duty factor)
+#   land    = posisi pergelangan kaki saat mendarat, di depan pinggul, sebagai fraksi panjang kontak
+#   knee_st = tekukan lutut (kontak, tengah stance [jalan], toe-off) -> tinggi pinggul; drop = turun di tengah stance (m)
+#   pitch   = sudut telapak terhadap tanah [(u, derajat)], + = ujung kaki ke bawah, - = tumit duluan
+#   hip_sw, knee_sw = fleksi pinggul maks & fleksi lutut maks saat ayun (knee drive, heel recovery)
+#   flight  = tambahan naik pinggul di fase melayang (m)
+#   lean    = condong badan ke depan (derajat), arm = (bias, amplitudo) ayunan bahu, + = ke depan
+#   elbow   = (dasar, amplitudo) relatif pose rest yang sikunya sudah menekuk ±46° (44 -> ±90°)
 GAITS = {
-    "Walk":   dict(cadence=112, stance=0.62, hip=(22, -12, 26), knee=(3, 14, 32, 60), ankle=(-4, -8, 16),
-                   flight=0.0, lean=3, arm=(0, 18), elbow=(-26, 6), yaw=4, abd=34),
-    "Jog":    dict(cadence=164, stance=0.40, hip=(24, -10, 38), knee=(14, 36, 22, 92), ankle=(-2, -14, 22),
-                   flight=0.025, lean=6, arm=(6, 24), elbow=(36, 10), yaw=6, abd=30),
-    "Run":    dict(cadence=176, stance=0.34, hip=(28, -16, 50), knee=(16, 40, 22, 112), ankle=(0, -16, 28),
-                   flight=0.045, lean=8, arm=(8, 32), elbow=(40, 12), yaw=7, abd=28),
-    "Sprint": dict(cadence=196, stance=0.27, hip=(34, -20, 72), knee=(18, 42, 24, 128), ankle=(4, -14, 34),
-                   flight=0.06, lean=12, arm=(8, 46), elbow=(42, 16), yaw=8, abd=26),
+    "Walk":   dict(cadence=112, speed=1.4, stance=0.62, land=0.34, knee_st=(3, 20, 0), drop=0.0,
+                   pitch=[(0, -16), (0.2, 0), (0.5, 0), (1, 52)], hip_sw=33, knee_sw=62, flight=0.0,
+                   lean=2, arm=(-6, 16), elbow=(-14, 8), yaw=4, abd=36),
+    "Jog":    dict(cadence=164, speed=2.78, stance=0.40, land=0.32, knee_st=(18, 0, 22), drop=0.03,
+                   pitch=[(0, -7), (0.14, 0), (0.45, 0), (1, 62)], hip_sw=38, knee_sw=96, flight=0.035,
+                   lean=5, arm=(-12, 30), elbow=(46, 16), yaw=6, abd=34),
+    "Run":    dict(cadence=176, speed=4.0, stance=0.34, land=0.32, knee_st=(20, 0, 20), drop=0.035,
+                   pitch=[(0, -3), (0.1, 0), (0.4, 0), (1, 66)], hip_sw=50, knee_sw=112, flight=0.045,
+                   lean=7, arm=(-14, 34), elbow=(50, 18), yaw=7, abd=34),
+    "Sprint": dict(cadence=196, speed=6.5, stance=0.25, land=0.38, knee_st=(24, 0, 14), drop=0.025,
+                   pitch=[(0, 10), (0.25, 6), (0.35, 8), (1, 70)], hip_sw=72, knee_sw=128, flight=0.025,
+                   lean=10, arm=(-10, 52), elbow=(48, 22), yaw=8, abd=32),
 }
 IDLE_FRAMES = 72
+ADDUCT = 3.5                                         # derajat, rest MakeHuman kakinya agak terbuka
+SIDES = (("Left", 1, 0.0), ("Right", -1, 0.5))       # nama, tanda sisi, offset fase
 
 
 def periodic(keys, x):
     """Interpolasi Catmull-Rom periodik; keys = [(fase 0..1, nilai)], fase 1 = fase 0."""
+    keys = sorted(keys)
     xs = [k[0] for k in keys]
     ys = [k[1] for k in keys]
     n = len(keys)
     x %= 1.0
-    i = max(j for j in range(n) if xs[j] <= x)
-    x0, x1 = xs[i], xs[(i + 1) % n] + (1.0 if i == n - 1 else 0.0)
+    i = max([j for j in range(n) if xs[j] <= x], default=n - 1)
+    x0 = xs[i] - (1.0 if x < xs[i] else 0.0)
+    x1 = xs[(i + 1) % n] + (1.0 if i == n - 1 else 0.0) - (1.0 if x < xs[i] else 0.0)
     t = (x - x0) / (x1 - x0)
     p0, p1, p2, p3 = ys[(i - 1) % n], ys[i], ys[(i + 1) % n], ys[(i + 2) % n]
     return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
                   + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
 
 
-def leg_angles(g, ph):
-    st = g["stance"]
-    sw = 1 - st
-    hc, he, hm = g["hip"]
-    kc, kl, kt, ks = g["knee"]
-    ac, ad, ap = g["ankle"]
-    hip = periodic([(0, hc), (st, he), (st + 0.70 * sw, hm), (st + 0.90 * sw, hc + 0.6 * (hm - hc))], ph)
-    knee = periodic([(0, kc), (0.45 * st, kl), (st, kt), (st + 0.40 * sw, ks), (st + 0.82 * sw, kc + 10)], ph)
-    ankle = periodic([(0, ac), (0.55 * st, ad), (st, ap), (st + 0.30 * sw, ap * 0.25), (st + 0.85 * sw, ac - 4)], ph)
-    return hip, knee, ankle
+def smooth_keys(keys, u):
+    """Interpolasi smoothstep antar key [(u, v)] (tidak periodik, u dijepit 0..1)."""
+    u = min(max(u, 0.0), 1.0)
+    for (u0, v0), (u1, v1) in zip(keys, keys[1:]):
+        if u <= u1:
+            t = (u - u0) / (u1 - u0)
+            return v0 + (v1 - v0) * t * t * (3 - 2 * t)
+    return keys[-1][1]
+
+
+def rot2(v, deg):
+    """Putar vektor 2D (maju, z) sebesar `deg` dengan + = ujung depan turun."""
+    r = math.radians(deg)
+    return (v[0] * math.cos(r) + v[1] * math.sin(r), -v[0] * math.sin(r) + v[1] * math.cos(r))
+
+
+class Leg2D:
+    """Geometri kaki di bidang sagital (maju = -Y Blender, z ke atas), diukur dari rig."""
+
+    def __init__(self, ps, side):
+        f = lambda v: (-v.y, v.z)
+        self.H = f(ps.head(side + "UpLeg"))
+        self.z0 = ps.ground_z()                         # sol sedikit turun karena abduksi kaki
+        self.half_w = abs(ps.head(side + "UpLeg").x - ps.head("Hips").x)
+        K, A = f(ps.head(side + "Leg")), f(ps.head(side + "Foot"))
+        T = f(ps.head(side + "ToeBase"))
+        self.L1, self.L2 = math.dist(self.H, K), math.dist(K, A)
+        self.a1 = math.degrees(math.atan2(K[0] - self.H[0], self.H[1] - K[1]))
+        self.a2 = math.degrees(math.atan2(A[0] - K[0], K[1] - A[1]))
+        heel = (A[0] - 0.05, 0.0)                       # titik kontak tumit (sama dengan Poser.contacts)
+        self.A, self.mtp_z = A, T[1]
+        self.heel_rel = (A[0] - heel[0], A[1])          # pergelangan relatif tumit
+        self.ball_rel = (A[0] - T[0], A[1] - T[1])      # pergelangan relatif sendi jari (MTP): telapak berguling di sini
+        self.heel_to_ball = T[0] - heel[0]
+
+    def ankle_from_pivot(self, pivot_f, pitch):
+        if pitch < 0:
+            d = rot2(self.heel_rel, pitch)
+            return (pivot_f + d[0], d[1])
+        d = rot2(self.ball_rel, pitch)
+        return (pivot_f + d[0], self.mtp_z + d[1])
+
+    def ik(self, hip_pt, ankle_pt):
+        """2-bone IK analitik -> (fleksi pinggul, fleksi lutut) relatif rest, derajat."""
+        df, dz = ankle_pt[0] - hip_pt[0], ankle_pt[1] - hip_pt[1]
+        D = min(math.hypot(df, dz), (self.L1 + self.L2) * 0.9995)
+        phi = math.degrees(math.atan2(df, -dz))
+        c1 = (self.L1 ** 2 + D * D - self.L2 ** 2) / (2 * self.L1 * D)
+        c2 = (self.L2 ** 2 + D * D - self.L1 ** 2) / (2 * self.L2 * D)
+        T = phi + math.degrees(math.acos(max(-1, min(1, c1))))
+        S = phi - math.degrees(math.acos(max(-1, min(1, c2))))
+        hip = T - self.a1
+        return hip, self.a2 + hip - S
+
+    def hip_height(self, ankle_pt, hip_f, knee):
+        """Tinggi pinggul agar lutut menekuk `knee` derajat dengan pergelangan di ankle_pt."""
+        D2 = self.L1 ** 2 + self.L2 ** 2 + 2 * self.L1 * self.L2 * math.cos(math.radians(knee))
+        return ankle_pt[1] + math.sqrt(max(D2 - (ankle_pt[0] - hip_f) ** 2, 0.01))
+
+
+class Gait:
+    """Seluruh kurva satu gaya lari, dihitung analitik (tanpa Blender) per fase 0..1 (fase 0 = kaki kiri mendarat)."""
+
+    def __init__(self, g, leg):
+        self.g, self.leg = g, leg
+        st = g["stance"]
+        self.T = 120.0 / g["cadence"]                   # durasi satu siklus (2 langkah), detik
+        self.Lc = g["speed"] * st * self.T              # jarak yang ditempuh badan selama kaki menapak
+        p0 = g["pitch"][0][1]
+        a_c = g["land"] * self.Lc                       # pergelangan saat mendarat (maju dari pinggul)
+        rel = rot2(leg.heel_rel if p0 < 0 else leg.ball_rel, p0)
+        piv = a_c - rel[0]
+        self.heel0 = piv if p0 < 0 else piv - leg.heel_to_ball
+        # tinggi pinggul: saat kontak dari tekukan lutut kontak; terendah di tengah stance (redam),
+        # kembali saat toe-off, tertinggi di tengah fase melayang (osilasi vertikal lari ±6-10 cm)
+        kc, km, kt = g["knee_st"]
+        h_c = leg.hip_height(self.ankle_stance(0.0), leg.H[0], kc)
+        if st < 0.5:
+            h_to = leg.hip_height(self.ankle_stance(1.0), leg.H[0], kt)
+            hk = [(0.0, h_c), (0.45 * st, h_c - g["drop"]), (st, h_to),
+                  ((st + 0.5) / 2, max(h_c, h_to) + g["flight"])]
+        else:                                           # jalan: pendulum terbalik, tertinggi di tengah stance
+            hk = [(0.0, h_c), (0.45 * st, leg.hip_height(self.ankle_stance(0.45), leg.H[0], km))]
+        self.hkeys = hk
+        # kunci sendi: sampel stance (IK) + kunci ayun dari literatur
+        sw = 1 - st
+        stance = [(u * st, self.stance_joints(u * st)) for u in (0.0, 0.25, 0.5, 0.75, 1.0)]
+        (h_to_, k_to, a_to, _), (h_c, k_c, a_c_, _) = stance[-1][1], stance[0][1]
+        hp, kp = g["hip_sw"], g["knee_sw"]
+        swing = [(0.12, (0.55 * h_to_, k_to + 0.55 * (kp - k_to), 0.6 * a_to)),
+                 (0.32, (0.25 * hp, kp, 0.0)),
+                 (0.55, (0.8 * hp, 0.72 * kp, -10.0)),
+                 (0.76, (hp, 0.42 * kp, -9.0)),
+                 (0.91, (h_c + 0.35 * (hp - h_c), k_c + 12, a_c_ - 2))]
+        self.keys = [(ph, j[:3]) for ph, j in stance[:-1]] + [(st, stance[-1][1][:3])] \
+            + [(st + s_ * sw, j) for s_, j in swing]
+
+    def ankle_stance(self, u):
+        g, leg = self.g, self.leg
+        pitch = smooth_keys(g["pitch"], u)
+        heel = self.heel0 - g["speed"] * u * g["stance"] * self.T
+        piv = heel if pitch < 0 else heel + leg.heel_to_ball
+        return leg.ankle_from_pivot(piv, pitch)
+
+    def yaw(self, ph_global):
+        return -self.g["yaw"] * math.cos(2 * math.pi * (ph_global - 0.95))
+
+    def hip_z(self, ph):
+        return periodic(self.hkeys + [(x + 0.5, v) for x, v in self.hkeys], ph)
+
+    def hip_f(self, ph_leg, sgn):
+        # rotasi panggul memajukan sendi pinggul sisi yang berayun; simetris -> cukup hitung dari kaki kiri
+        yaw = self.yaw(ph_leg if sgn > 0 else ph_leg - 0.5)
+        return self.leg.H[0] - sgn * self.leg.half_w * math.sin(math.radians(yaw))
+
+    def stance_joints(self, ph, sgn=1):
+        """Fase kaki (0..stance) -> (hip, knee, ankle, toe) dengan IK; ph global = ph kaki ini."""
+        g, leg = self.g, self.leg
+        u = ph / g["stance"]
+        A = self.ankle_stance(u)
+        hip, knee = leg.ik((self.hip_f(ph, sgn), self.hip_z(ph)), A)
+        pitch = smooth_keys(g["pitch"], u)
+        return hip, knee, pitch + hip - knee, -min(max(pitch, 0.0), 60.0)
+
+    def joints(self, ph_leg, sgn):
+        st = self.g["stance"]
+        ph_leg %= 1.0
+        if ph_leg <= st:
+            return self.stance_joints(ph_leg, sgn)
+        hip, knee, ankle = (periodic([(x, j[i]) for x, j in self.keys], ph_leg) for i in range(3))
+        s = (ph_leg - st) / (1 - st)
+        toe0 = -min(max(self.g["pitch"][-1][1], 0.0), 60.0)
+        return hip, knee, ankle, toe0 * (1 - smooth_keys([(0, 0), (0.25, 1)], s))
 
 
 class Poser:
@@ -74,6 +213,13 @@ class Poser:
             f, t = rest[s + "Foot"], rest[s + "ToeBase"]
             self.contacts += [(s + "Foot", Vector((f.x, f.y + 0.05, 0.0))), (s + "Foot", Vector((t.x, t.y, 0.0))),
                               (s + "ToeBase", Vector((t.x, t.y - 0.075, 0.0)))]
+
+    def head(self, name):
+        return self.pb[name].head.copy()
+
+    def point(self, bone, rest_pt):
+        pb = self.pb[bone]
+        return pb.matrix @ pb.bone.matrix_local.inverted() @ rest_pt
 
     def reset(self):
         for b in self.rig.pose.bones:
@@ -117,38 +263,61 @@ def pose_arms(ps, abd, arm_l, arm_r, el_l, el_r):
         ps.rot(side + "ForeArm", "X", -e)           # tekuk siku
 
 
-def pose_gait(ps, g, phase):
-    st = g["stance"]
+def pose_gait(ps, gt, phase):
+    g, st = gt.g, gt.g["stance"]
     ps.reset()
-    ps.curl_fingers(38)
-    phl, phr = phase % 1.0, (phase + 0.5) % 1.0
-    # panggul berputar mengikuti kaki depan, dada berlawanan
-    yaw = -g["yaw"] * math.cos(2 * math.pi * (phl - 0.95))
-    ps.rot("Hips", "Z", yaw)
-    ps.rot("Spine", "X", g["lean"] * 0.6)
-    ps.rot("Spine1", "X", g["lean"] * 0.4)
-    ps.rot("Spine2", "Z", -yaw * 1.6)
-    ps.rot("Neck", "X", -g["lean"] * 0.5)
-    ps.rot("Head", "X", -g["lean"] * 0.4)
-    ps.rot("Neck", "Z", yaw * 0.6)
-    for side, sgn, ph in (("Left", 1, phl), ("Right", -1, phr)):
-        hip, knee, ankle = leg_angles(g, ph)
-        ps.rot(side + "UpLeg", "Y", sgn * 5)       # kaki mendarat di bawah badan (rest kaki agak terbuka)
+    ps.curl_fingers(30)                             # kepalan longgar (tangan rileks)
+    yaw = gt.yaw(phase)
+    ps.rot("Hips", "Z", yaw)                        # panggul berputar ikut kaki yang berayun
+    lean = g["lean"]                                # condong dari pergelangan kaki: badan lurus, tidak menekuk pinggang
+    ps.rot("Spine", "X", lean * 0.5)
+    ps.rot("Spine1", "X", lean * 0.3)
+    ps.rot("Spine2", "X", lean * 0.2)
+    ps.rot("Spine2", "Z", -yaw * 1.6)               # dada berputar berlawanan panggul
+    ps.rot("Neck", "Z", yaw * 0.6)                  # kepala tetap menghadap depan
+    ps.rot("Neck", "X", -lean * 0.55)               # pandangan lurus ke depan
+    ps.rot("Head", "X", -lean * 0.45)
+    for side, sgn, off in SIDES:
+        hip, knee, ankle, toe = gt.joints(phase + off, sgn)
+        ps.rot(side + "UpLeg", "Z", -yaw)           # kaki tetap lurus ke depan walau panggul berputar
+        ps.rot(side + "UpLeg", "Y", sgn * ADDUCT)   # kaki mendarat di bawah badan (rest agak terbuka)
         ps.rot(side + "UpLeg", "X", -hip)
         ps.rot(side + "Leg", "X", knee)
         ps.rot(side + "Foot", "X", ankle)
+        ps.rot(side + "ToeBase", "X", toe)          # jari tetap rata di tanah saat tumit naik
+    # lengan berayun dari bahu, berlawanan kaki: lengan kiri paling depan saat paha kanan paling depan
     ab, aa = g["arm"]
     e0, e1 = g["elbow"]
-    arm = lambda ph: ab + aa * math.cos(2 * math.pi * (ph - st))
-    elb = lambda ph: e0 + e1 * math.cos(2 * math.pi * (ph - st))
-    pose_arms(ps, g["abd"], arm(phl), arm(phr), elb(phl), elb(phr))
-    # menapak tanah + fase melayang (kedua kaki di udara)
-    dz = -ps.ground_z()
-    for start in (st, 0.5 + st):
-        u = ((phase - start) % 1.0) / (0.5 - st) if st < 0.5 else 2.0
-        if 0 <= u <= 1:
-            dz += g["flight"] * math.sin(math.pi * u)
-    ps.lift(dz)
+    pk = st + 0.76 * (1 - st) - 0.5
+    c = lambda off: math.cos(2 * math.pi * (phase - pk - off))
+    pose_arms(ps, g["abd"], ab + aa * c(0), ab + aa * c(0.5), e0 + e1 * c(0), e0 + e1 * c(0.5))
+    ps.lift(gt.hip_z(phase) - gt.leg.H[1] - gt.leg.z0)
+
+
+def check_gait(ps, gt, n):
+    """Ukur kaki stance: titik tumpu (tumit, atau ujung jari setelah tumit naik) harus di tanah dan
+    bergerak mundur tepat = speed (tidak selip); titik terendah kedua kaki tidak boleh menembus tanah."""
+    g, st = gt.g, gt.g["stance"]
+    err_z = slip = 0.0
+    low, low_at = 1.0, ""
+    for side, sgn, off in SIDES:
+        starts = {}
+        heel, tip = [(b, p) for b, p in ps.contacts if b.startswith(side)][0::2]
+        for f in range(n):
+            ph = f / n
+            pose_gait(ps, gt, ph)
+            for b, p in ps.contacts:
+                if b.startswith(side) and (z := ps.point(b, p).z) < low:
+                    low, low_at = z, f"kaki {side} fase {(ph + off) % 1.0:.2f}"
+            phl = (ph + off) % 1.0
+            if phl > st:
+                continue
+            key = heel if smooth_keys(g["pitch"], phl / st) <= 0 else tip
+            w = ps.point(*key)
+            fwd = -w.y + g["speed"] * phl * gt.T        # konstan bila tidak selip
+            starts.setdefault(key[0], fwd)
+            err_z, slip = max(err_z, abs(w.z)), max(slip, abs(fwd - starts[key[0]]))
+    return err_z, slip, low, low_at
 
 
 def pose_idle(ps, t):
@@ -170,11 +339,23 @@ def pose_idle(ps, t):
 def build_actions(rig):
     ps = Poser(rig)
     rig.animation_data_create()
+    ps.reset()
+    for side, sgn, _ in SIDES:
+        ps.rot(side + "UpLeg", "Y", sgn * ADDUCT)
+    leg = Leg2D(ps, "Left")
     made = []
     specs = [("Idle", IDLE_FRAMES, lambda f, n: pose_idle(ps, f / n))]
     for name, g in GAITS.items():
         n = round(FPS * 120 / g["cadence"])
-        specs.append((name, n, (lambda g: lambda f, n: pose_gait(ps, g, f / n))(g)))
+        gt = Gait(g, leg)
+        ez, sl, low, low_at = check_gait(ps, gt, n)
+        print(f"[SK_Runner_Anim] cek {name}: titik tumpu dari tanah maks {ez * 1000:.1f} mm, "
+              f"selip {sl * 1000:.1f} mm, titik terendah {low * 1000:.1f} mm ({low_at}), "
+              f"osilasi vertikal {(max(v for _, v in gt.hkeys) - min(v for _, v in gt.hkeys)) * 100:.1f} cm, "
+              f"kontak {gt.Lc:.2f} m")
+        if os.environ.get("SK_NOCHECK") is None:
+            assert ez < 0.01 and sl < 0.01 and low > -0.01, name
+        specs.append((name, n, (lambda gt: lambda f, n: pose_gait(ps, gt, f / n))(gt)))
     for name, n, poser in specs:
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
