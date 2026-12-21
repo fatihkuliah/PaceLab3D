@@ -6,6 +6,24 @@ Final Project **Permodelan 3D**. Aplikasi interaktif 3D (Unity) untuk simulasi l
 
 Rencana lengkap: [Notes/PLAN.md](Notes/PLAN.md)
 
+## Tim
+
+| Nama | NRP |
+|---|---|
+| Muhammad Fatih Al Fawwaz | 5054241007 |
+| Muhammad Hisyam Al Arby | 5054241006 |
+| Arya Pratama Rhama Putra | 5054241018 |
+
+## Luaran Final Project
+
+| Luaran | Lokasi |
+|---|---|
+| File Blender (`.blend`) + skrip modeling & animasi | [Blender/](Blender/) |
+| Project Unity | [PaceLab3D/](PaceLab3D/) |
+| Produk akhir (WebGL) | https://fatihkuliah.github.io/PaceLab3D/ |
+| PPT presentasi (+ PDF) | [ppt/PaceLab3D_Presentasi.pptx](ppt/PaceLab3D_Presentasi.pptx) · [PDF](ppt/PaceLab3D_Presentasi.pdf) |
+| Video demonstrasi | *menyusul* |
+
 ## Menjalankan
 
 Buka scene `Assets/_Project/Scenes/TrackScene.unity`, lalu tekan Play. Scene bisa dibangun ulang dari aset lewat menu **PaceLab > Build Track Scene**.
@@ -18,7 +36,7 @@ Buka scene `Assets/_Project/Scenes/TrackScene.unity`, lalu tekan Play. Scene bis
 
 | Mode | Isi |
 |---|---|
-| Form Visualizer | Atur pace / cadence / langkah (2 diatur, 1 dihitung, atau Auto dari tabel), feedback gaya lari, pembanding di lane 2, slow-motion 0,25–1× |
+| Form Visualizer | Atur pace / cadence / langkah (2 diatur, 1 dihitung, atau Auto dari tabel), feedback gaya lari, pembanding di lane 2, slow-motion 0,1–1× |
 | Pace Simulator | 400 m – 5 km dengan pace tetap (start melayang), split per 400 m, waktu dibandingkan dengan rumus |
 | Training Mode | 13 metode (Easy, Recovery, Long, Strides, Repetition, Tempo, Cruise, Interval VO2max, Billat 30-30, Yasso, Pyramid, Fartlek, Progression) dengan penjelasan, cara benar, kesalahan umum, dan sumber; pace dari profil (VDOT Daniels); hasil per rep + HR rata-rata |
 | Profil Pelari | Umur, berat, HR istirahat, PR 5K → VDOT, HRmax, zona HR, pace E/M/T/I/R, prediksi lomba. Detail rumus & sumber: [Notes/TRAINING.md](Notes/TRAINING.md) |
@@ -50,6 +68,12 @@ Sudah dicek: 400 m @ 4:00/km = 96,000 s (Pace Simulator); rep 400 m dari diam = 
 | ![Form Visualizer serong depan](Docs/img/unity_form_oblique.png) Form Visualizer, kamera serong depan | ![Form Visualizer kaki](Docs/img/unity_form_feet.png) Form Visualizer, kamera kaki (cek overstride) |
 | ![Training Mode](Docs/img/unity_training_menu.png) Training Mode: 13 metode bersumber | ![Training HUD](Docs/img/unity_training_hud.png) Latihan interval berjalan |
 | ![Hasil latihan](Docs/img/unity_training_result.png) Hasil latihan + fisiologi | ![Stadion](Docs/img/unity_overview.png) Stadion 400 m |
+| ![Race vs AI](Docs/img/unity_race.png) Race vs 3 AI, kamera siaran TV | ![Grafik hasil](Docs/img/unity_result_charts.png) Grafik HR, laktat, dan split |
+| ![Confetti dan bendera](Docs/img/unity_confetti_flag.png) Confetti (particle + physics) dan bendera kain (Cloth) | ![Karakter](Docs/img/blender_runner_rig.png) Karakter: tekstur, wireframe, rig |
+
+Aset 3D buatan sendiri (render Blender):
+
+![Aset Blender](Docs/img/blender_assets.png)
 
 Gaya lari dari samping (Walk, SlowJog, Jog, Run, Sprint):
 
@@ -60,8 +84,9 @@ Gaya lari dari samping (Walk, SlowJog, Jog, Run, Sprint):
 ```
 PaceLab3D/   Project Unity (6000.6.0f1, URP)
 Blender/     File .blend sumber model & animasi
-Docs/        PPT, laporan, screenshot
-Notes/       Catatan & dokumen markdown (plan, dll)
+Docs/        Screenshot & gambar dokumentasi
+Notes/       Catatan teknis (plan, animasi, biomekanika, efek, training)
+ppt/         PPT presentasi final (+ PDF)
 ```
 
 ## Setup untuk anggota tim

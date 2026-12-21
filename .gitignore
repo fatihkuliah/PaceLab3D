@@ -162,3 +162,7 @@ Docs/img/ref_*
 
 # sisa proses build WebGL
 /PaceLab3D/Data/
+
+# PPT: template ITS tidak di-commit, hanya hasil akhir
+/ppt/ITS_*
+/ppt/Catatan*
