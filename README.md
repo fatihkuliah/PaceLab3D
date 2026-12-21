@@ -2,6 +2,8 @@
 
 Final Project **Permodelan 3D**. Aplikasi interaktif 3D (Unity) untuk simulasi latihan lari di lintasan atletik 400 m: visualisasi gaya lari (pace / cadence / panjang langkah), pace simulator, training mode (13 metode latihan bersumber), dan race strategy melawan AI, lengkap dengan data ala jam lari (HR, zona, laktat, VO2, kalori, TRIMP, running dynamics).
 
+**Coba langsung di browser (WebGL):** https://fatihkuliah.github.io/PaceLab3D/
+
 Rencana lengkap: [Notes/PLAN.md](Notes/PLAN.md)
 
 ## Menjalankan
@@ -11,7 +13,8 @@ Buka scene `Assets/_Project/Scenes/TrackScene.unity`, lalu tekan Play. Scene bis
 **Build** (`File > Build Profiles`, output ke `Builds/`, tidak di-commit):
 - **WebGL**: kompresi Gzip + *Decompression Fallback* (jalan di hosting statis seperti GitHub Pages / itch.io tanpa setelan header). Jalankan lokal: `python3 -m http.server` di folder build, buka `http://localhost:8000`.
 - **Linux** (`.x86_64`) dan **Windows** (`.exe`, butuh modul *Windows Build Support (Mono)* di Unity Hub).
-- Lagu latar tidak ada di repo (hak cipta). Kalau file lagu ada di `Assets/_Project/Audio/Resources/Music/`, lagu ikut ter-build: jangan unggah build itu ke publik tanpa izin pemegang hak.
+- Lagu latar tidak disimpan di repo, tapi ikut ter-build bila file-nya ada di `Assets/_Project/Audio/Resources/Music/`.
+- Deploy ke GitHub Pages: salin isi `Builds/WebGL/` + file kosong `.nojekyll` ke branch `gh-pages` (tanpa LFS), Pages diarahkan ke branch itu.
 
 | Mode | Isi |
 |---|---|

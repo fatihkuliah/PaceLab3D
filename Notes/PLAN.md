@@ -322,7 +322,7 @@ Semua: testing, dokumentasi, PPT, video demo. Programmer bisa dibantu A di UI se
 - [x] Main Menu, Settings, Pause, Credits.
 - [x] Audio: langkah kaki (sinkron cadence), ambience stadion, bunyi peluit/start (procedural, tanpa file pihak ketiga: `ProceduralAudio.cs`).
 - [x] Optimasi untuk WebGL (tekstur ≤ 2K, kompresi, matikan shadow berat).
-- [~] **Build WebGL** (host di itch.io atau GitHub Pages) + **build Windows .exe**. *(WebGL & Linux sudah dibuat di `Builds/`; .exe menunggu modul Windows; belum di-host)*
+- [~] **Build WebGL** (host di itch.io atau GitHub Pages) + **build Windows .exe**. *(WebGL live di https://fatihkuliah.github.io/PaceLab3D/; Linux di `Builds/`; .exe menunggu modul Windows)*
 - [ ] Testing di laptop selain milik pembuat. Perbaiki bug.
 - [x] README di GitHub (deskripsi, cara main, screenshot, link build).
 
