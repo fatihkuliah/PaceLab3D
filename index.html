@@ -46,6 +46,8 @@
         productName: "PaceLab 3D",
         productVersion: "0.1.0",
         showBanner: showBanner,
+        // Layar HiDPI (2x/3x) merender 4-9x piksel; batas 1.25 masih tajam (ada MSAA) tapi jauh lebih ringan.
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
       };
       const script = document.createElement("script");
       script.src = buildUrl + "/WebGL.loader.js";
