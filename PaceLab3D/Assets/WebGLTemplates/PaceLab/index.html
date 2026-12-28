@@ -55,6 +55,8 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         showBanner: showBanner,
+        // Layar HiDPI (2x/3x) merender 4-9x piksel; batas 1.25 masih tajam (ada MSAA) tapi jauh lebih ringan.
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
       };
       const script = document.createElement("script");
       script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
