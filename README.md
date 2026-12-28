@@ -4,6 +4,8 @@ Final Project **Permodelan 3D**. Aplikasi interaktif 3D (Unity) untuk simulasi l
 
 **Coba langsung di browser (WebGL):** https://fatihkuliah.github.io/PaceLab3D/
 
+**Video demo:** https://youtu.be/rmXkpEzFHKY
+
 Rencana lengkap: [Notes/PLAN.md](Notes/PLAN.md)
 
 ## Tim
@@ -22,7 +24,7 @@ Rencana lengkap: [Notes/PLAN.md](Notes/PLAN.md)
 | Project Unity | [PaceLab3D/](PaceLab3D/) |
 | Produk akhir (WebGL) | https://fatihkuliah.github.io/PaceLab3D/ |
 | PPT presentasi (+ PDF) | [ppt/PaceLab3D_Presentasi.pptx](ppt/PaceLab3D_Presentasi.pptx) · [PDF](ppt/PaceLab3D_Presentasi.pdf) |
-| Video demonstrasi | *menyusul* |
+| Video demonstrasi | https://youtu.be/rmXkpEzFHKY |
 
 ## Menjalankan
 
