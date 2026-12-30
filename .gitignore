@@ -166,3 +166,6 @@ Docs/img/ref_*
 # PPT: template ITS tidak di-commit, hanya hasil akhir
 /ppt/ITS_*
 /ppt/Catatan*
+
+# Manual World Athletics (berhak cipta, simpan lokal saja)
+/Docs/*Facilities Manual*.pdf
